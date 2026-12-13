@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<h1>{% translate "Resources" %}</h1>
+<ul>{% for r in resources %}
+  <li><strong>{{ r.title }}</strong> ({{ r.level }}) –
+    {% if r.file %}<a href="{{ r.file.url }}">{% translate "Download" %}</a>{% endif %}
+    {% if r.url %}<a href="{{ r.url }}">{% translate "Open link" %}</a>{% endif %}</li>
+{% empty %}<li>{% translate "No resources yet." %}</li>{% endfor %}</ul>
+{% endblock %}

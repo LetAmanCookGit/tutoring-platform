@@ -1,3 +1,197 @@
-from django.test import TestCase
+from io import StringIO
+from datetime import timedelta
 
-# Create your tests here.
+from django.core import mail
+from django.core.management import call_command
+from django.test import TestCase
+from django.urls import reverse
+from django.utils import timezone
+
+from . import services
+from .forms import ScheduleLessonForm
+from .models import (AnswerOption, DiagnosticAttempt, Lesson, Notification, ProficiencyLevel,
+                     Question, Resource, StudentProfile, TeacherLevelPreference, TeacherProfile,
+                     User)
+
+
+class BaseData(TestCase):
+    """Creates the three levels, one admin, one teacher and one student for every test."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.beginner = ProficiencyLevel.objects.create(name="Beginner", min_score=0, max_score=9, sort_order=1)
+        cls.intermediate = ProficiencyLevel.objects.create(name="Intermediate", min_score=10, max_score=17, sort_order=2)
+        cls.advanced = ProficiencyLevel.objects.create(name="Advanced", min_score=18, max_score=25, sort_order=3)
+        cls.admin = User.objects.create_user("manager", "m@example.com", "pw-123456", role=User.Role.ADMIN)
+        t = User.objects.create_user("ms_lee", "t@example.com", "pw-123456", role=User.Role.TEACHER)
+        cls.teacher = TeacherProfile.objects.create(user=t)
+        s = User.objects.create_user("wang", "s@example.com", "pw-123456", role=User.Role.STUDENT)
+        cls.student = StudentProfile.objects.create(user=s, current_level=cls.intermediate)
+
+    def lesson(self, minutes_from_now, **extra):
+        return Lesson.objects.create(teacher=self.teacher, student=self.student, created_by=self.admin,
+                                     lesson_type=extra.pop("lesson_type", "TRIAL"),
+                                     start_time=timezone.now() + timedelta(minutes=minutes_from_now), **extra)
+
+
+class SC2_SC3_LevelTests(BaseData):
+    def test_score_boundaries_map_to_correct_level(self):
+        expected = {0: "Beginner", 9: "Beginner", 10: "Intermediate", 17: "Intermediate",
+                    18: "Advanced", 25: "Advanced"}
+        for score, name in expected.items():
+            with self.subTest(score=score):
+                self.assertEqual(services.level_for_score(score).name, name)
+
+    def test_submit_attempt_scores_and_assigns_level(self):
+        right = []
+        for i in range(12):
+            q = Question.objects.create(text=f"Q{i}")
+            right.append(AnswerOption.objects.create(question=q, text="right", is_correct=True).pk)
+            AnswerOption.objects.create(question=q, text="wrong")
+        attempt = DiagnosticAttempt.objects.create(student=self.student)
+        level = services.submit_attempt(attempt, right)
+        attempt.refresh_from_db()
+        self.assertEqual(attempt.score, 12)
+        self.assertEqual(level, self.intermediate)
+
+
+class SC1_Auth_And_Roles(BaseData):
+    def test_signup_creates_matching_profile(self):
+        response = self.client.post(reverse("signup"), {
+            "username": "newteacher", "email": "n@example.com", "first_name": "N", "last_name": "T",
+            "preferred_language": "zh-hans", "time_zone": "Asia/Shanghai", "role": "TEACHER",
+            "password1": "A-very-long-pass-123", "password2": "A-very-long-pass-123"})
+        self.assertRedirects(response, reverse("dashboard"), target_status_code=302)
+        user = User.objects.get(username="newteacher")
+        self.assertEqual(user.role, "TEACHER")
+        self.assertTrue(TeacherProfile.objects.filter(user=user).exists())
+
+    def test_student_cannot_open_admin_pages(self):
+        self.client.force_login(self.student.user)
+        self.assertEqual(self.client.get(reverse("admin_dashboard")).status_code, 403)
+
+    def test_dashboard_redirects_by_role(self):
+        self.client.force_login(self.teacher.user)
+        self.assertRedirects(self.client.get(reverse("dashboard")), reverse("teacher_dashboard"))
+
+    def test_language_switch_is_saved_on_account(self):
+        self.client.force_login(self.student.user)
+        self.client.post(reverse("save_language"), {"language": "zh-hans", "next": "/"})
+        self.student.user.refresh_from_db()
+        self.assertEqual(self.student.user.preferred_language, "zh-hans")
+
+
+class SC4_SC5_MatchingAndReview(BaseData):
+    def test_pending_teacher_with_matching_level_is_suggested(self):
+        TeacherLevelPreference.objects.create(teacher=self.teacher, level=self.intermediate)
+        self.assertEqual(services.matching_suggestions()[self.student], [self.teacher])
+
+    def test_teacher_with_other_level_is_not_suggested(self):
+        TeacherLevelPreference.objects.create(teacher=self.teacher, level=self.advanced)
+        self.assertEqual(services.matching_suggestions()[self.student], [])
+
+    def test_student_with_trial_is_no_longer_waiting(self):
+        self.lesson(60)
+        self.assertNotIn(self.student, services.matching_suggestions())
+
+    def test_overlapping_lesson_is_rejected(self):
+        existing = self.lesson(120)
+        form = ScheduleLessonForm({"teacher": self.teacher.pk, "student": self.student.pk,
+                                   "lesson_type": "TRIAL", "duration_minutes": 30,
+                                   "start_time": existing.start_time + timedelta(minutes=15)})
+        self.assertFalse(form.is_valid())
+
+    def test_back_to_back_lesson_is_allowed(self):
+        existing = self.lesson(120)
+        self.assertTrue(services.is_free(self.teacher, self.student,
+                                         existing.start_time + timedelta(minutes=30), 30))
+
+    def test_passed_trial_accepts_teacher(self):
+        services.record_trial_review(self.lesson(-60), self.admin, "PASSED")
+        self.teacher.refresh_from_db()
+        self.assertEqual(self.teacher.application_status, "ACCEPTED")
+
+    def test_failed_trial_rejects_teacher(self):
+        services.record_trial_review(self.lesson(-60), self.admin, "FAILED")
+        self.teacher.refresh_from_db()
+        self.assertEqual(self.teacher.application_status, "REJECTED")
+
+
+class SC6_CancelAndRetire(BaseData):
+    def test_retiring_cancels_future_lessons_and_alerts_admin(self):
+        future = self.lesson(60 * 24)
+        services.retire_teacher(self.teacher)
+        future.refresh_from_db()
+        self.assertEqual(future.status, "CANCELLED")
+        self.assertTrue(Notification.objects.filter(recipient=self.admin, kind="RETIREMENT").exists())
+
+    def test_teacher_cannot_cancel_someone_elses_lesson(self):
+        other_user = User.objects.create_user("other", "o@example.com", "pw", role=User.Role.TEACHER)
+        TeacherProfile.objects.create(user=other_user)
+        lesson = self.lesson(60)
+        self.client.force_login(other_user)
+        self.assertEqual(self.client.post(reverse("cancel_lesson", args=[lesson.pk])).status_code, 403)
+
+
+class SC7_SC8_AttendanceAndReminders(BaseData):
+    def test_no_check_in_after_20_minutes_auto_cancels(self):
+        lesson = self.lesson(-21)
+        services.check_in(lesson, self.teacher.user, now=lesson.start_time)  # student never arrives
+        self.assertEqual(services.auto_cancel_overdue(), 1)
+        lesson.refresh_from_db()
+        self.assertEqual(lesson.status, "AUTO_CANCELLED")
+        self.assertTrue(Notification.objects.filter(recipient=self.admin, kind="AUTO_CANCEL").exists())
+
+    def test_19_minutes_is_not_yet_cancelled(self):
+        self.lesson(-19)
+        self.assertEqual(services.auto_cancel_overdue(), 0)
+
+    def test_both_checked_in_is_never_cancelled(self):
+        lesson = self.lesson(-30)
+        services.check_in(lesson, self.teacher.user, now=lesson.start_time)
+        services.check_in(lesson, self.student.user, now=lesson.start_time)
+        self.assertEqual(services.auto_cancel_overdue(), 0)
+
+    def test_late_check_in_creates_tardy_notification(self):
+        lesson = self.lesson(-5)
+        services.check_in(lesson, self.teacher.user)
+        self.assertTrue(Notification.objects.filter(recipient=self.admin, kind="TARDY").exists())
+
+    def test_reminder_sent_once(self):
+        self.lesson(60 * 3)
+        call_command("check_lessons", stdout=StringIO())
+        call_command("check_lessons", stdout=StringIO())
+        self.assertEqual(len(mail.outbox), 1)
+        self.assertEqual(sorted(mail.outbox[0].to), ["s@example.com", "t@example.com"])
+
+    def test_calendar_json_uses_users_time_zone(self):
+        self.student.user.time_zone = "Asia/Shanghai"   # UTC+8
+        self.student.user.save()
+        lesson = self.lesson(60 * 24)
+        self.client.force_login(self.student.user)
+        event = self.client.get(reverse("calendar_events")).json()[0]
+        expected = (lesson.start_time + timedelta(hours=8)).replace(tzinfo=None, microsecond=0)
+        self.assertTrue(event["start"].startswith(expected.isoformat()[:16]))
+
+
+class SC9_Resources(BaseData):
+    def test_student_only_sees_own_level(self):
+        Resource.objects.create(title="Mid", level=self.intermediate, uploaded_by=self.admin, url="https://example.com/a")
+        Resource.objects.create(title="Hard", level=self.advanced, uploaded_by=self.admin, url="https://example.com/b")
+        self.client.force_login(self.student.user)
+        titles = [r.title for r in self.client.get(reverse("resources")).context["resources"]]
+        self.assertEqual(titles, ["Mid"])
+
+    def test_teacher_sees_all_levels(self):
+        Resource.objects.create(title="Mid", level=self.intermediate, uploaded_by=self.admin, url="https://example.com/a")
+        Resource.objects.create(title="Hard", level=self.advanced, uploaded_by=self.admin, url="https://example.com/b")
+        self.client.force_login(self.teacher.user)
+        self.assertEqual(len(self.client.get(reverse("resources")).context["resources"]), 2)
+
+
+class SC1_SavedLanguage(BaseData):
+    def test_saved_language_is_used_after_login(self):
+        self.student.user.preferred_language = "zh-hans"
+        self.student.user.save()
+        self.client.force_login(self.student.user)
+        response = self.client.get(reverse("student_dashboard"))

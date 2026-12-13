@@ -83,7 +83,10 @@ DATABASES = {
         "PASSWORD": os.environ.get("TUTOR_DB_PASSWORD", ""),
         "HOST": "localhost",
         "PORT": "3306",
-        "OPTIONS": {"charset": "utf8mb4"},
+        'OPTIONS': {
+            'charset': 'utf8mb4',
+            'init_command': "SET sql_mode='STRICT_TRANS_TABLES'",
+        },
     }
 }
 
@@ -137,6 +140,7 @@ MAILERS = {
         "OPTIONS": {"file_path": BASE_DIR / "sent_emails"},
     },
 }
+
 
 AUTH_USER_MODEL = "core.User"
  

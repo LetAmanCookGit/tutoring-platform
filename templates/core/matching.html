@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<h1>{% translate "Students waiting for a trial lesson" %}</h1>
+<table class="table">
+  <tr><th>{% translate "Student" %}</th><th>{% translate "Level" %}</th><th>{% translate "Matching tutors" %}</th></tr>
+  {% for student, teachers in suggestions.items %}
+  <tr><td>{{ student }}</td><td>{{ student.current_level }}</td>
+    <td>{% for t in teachers %}<a href="{% url 'schedule_lesson' %}?teacher={{ t.pk }}&student={{ student.pk }}&lesson_type=TRIAL">{{ t }}</a><br>{% empty %}{% translate "No pending tutor prefers this level" %}{% endfor %}</td></tr>
+  {% empty %}<tr><td colspan="3">{% translate "Nobody is waiting." %}</td></tr>{% endfor %}
+</table>
+{% endblock %}

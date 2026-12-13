@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<h1>{% translate "Communication board" %}</h1>
+{% for a in announcements %}
+  <div class="card mb-3"><div class="card-body">
+    <h2 class="h5">{% if a.is_pinned %}{% endif %}{{ a.title }} <span class="badge text-bg-secondary">{{ a.get_category_display }}</span></h2>
+    <p>{{ a.body|linebreaksbr }}</p><small>{{ a.author }} · {{ a.created_at }}</small>
+  </div></div>
+{% empty %}<p>{% translate "No announcements yet." %}</p>{% endfor %}
+{% endblock %}

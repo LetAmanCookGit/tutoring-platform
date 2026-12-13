@@ -1,0 +1,14 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<h1>{% translate "Admin dashboard" %}</h1>
+<p><a href="{% url 'matching' %}">{% translate "Match students to tutors" %}</a> ·
+   <a href="{% url 'upload_resource' %}">{% translate "Upload a resource" %}</a> ·
+   <a href="{% url 'post_announcement' %}">{% translate "Post an announcement" %}</a></p>
+<div class="row">
+  <div class="col"><h2>{% translate "Pending" %}</h2><ul>{% for t in pending %}<li>{{ t }}</li>{% empty %}<li>—</li>{% endfor %}</ul></div>
+  <div class="col"><h2>{% translate "Accepted" %}</h2><ul>{% for t in accepted %}<li>{{ t }}</li>{% empty %}<li>—</li>{% endfor %}</ul></div>
+  <div class="col"><h2>{% translate "Rejected" %}</h2><ul>{% for t in rejected %}<li>{{ t }}</li>{% empty %}<li>—</li>{% endfor %}</ul></div>
+</div>
+<h2>{% translate "Notifications" %}</h2>
+<ul>{% for n in notifications %}<li>{{ n.get_kind_display }}: {{ n.message }} ({{ n.created_at }})</li>{% empty %}<li>—</li>{% endfor %}</ul>
+{% endblock %}

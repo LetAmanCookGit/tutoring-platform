@@ -1,0 +1,19 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<h1>{% translate "Lesson calendar" %}</h1>
+<div id="calendar"></div>
+{% endblock %}
+{% block scripts %}{% get_current_language as LANGUAGE_CODE %}
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.15/locales-all.global.min.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const calendar = new FullCalendar.Calendar(document.getElementById("calendar"), {
+      initialView: "timeGridWeek",
+      locale: "{% if LANGUAGE_CODE == 'zh-hans' %}zh-cn{% else %}en{% endif %}",
+      events: "{% url 'calendar_events' %}"
+    });
+    calendar.render();
+  });
+</script>
+{% endblock %}
