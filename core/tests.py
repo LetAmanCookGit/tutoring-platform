@@ -195,3 +195,4 @@ class SC1_SavedLanguage(BaseData):
         self.student.user.save()
         self.client.force_login(self.student.user)
         response = self.client.get(reverse("student_dashboard"))
+        self.assertEqual(response.headers["Content-Language"], "zh-hans")
