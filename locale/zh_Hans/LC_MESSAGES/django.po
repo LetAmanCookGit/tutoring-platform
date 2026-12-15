@@ -1,0 +1,310 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-15 06:55+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: zh_Hans\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=1; plural=0;\n"
+
+#: core/forms.py:17
+msgid "I am a"
+msgstr "我是"
+
+#: core/forms.py:18 core/models.py:29
+msgid "Teacher"
+msgstr "教师"
+
+#: core/forms.py:18 core/models.py:30 templates/core/matching.html:5
+msgid "Student"
+msgstr "学生"
+
+#: core/forms.py:53
+msgid "Student levels you prefer to teach"
+msgstr "您希望教授的学生级别"
+
+#: core/forms.py:63 core/models.py:167
+msgid "Trial"
+msgstr "试听课"
+
+#: core/forms.py:63 core/models.py:168
+msgid "Regular"
+msgstr "常规课"
+
+#: core/forms.py:65
+msgid "In your own time zone"
+msgstr "按您所在的时区"
+
+#: core/forms.py:74
+msgid "The lesson must start in the future."
+msgstr "课程开始时间必须是将来的时间。"
+
+#: core/forms.py:76
+msgid "Only accepted teachers can teach regular lessons."
+msgstr "只有已录用的教师才能上常规课。"
+
+#: core/forms.py:78
+msgid "This teacher cannot be scheduled."
+msgstr "无法为该教师安排课程。"
+
+#: core/forms.py:81
+msgid "The teacher or the student already has a lesson at that time."
+msgstr "该教师或学生在这个时间已有课程。"
+
+#: core/forms.py:93
+msgid "Upload a file or give a link."
+msgstr "请上传文件或提供链接。"
+
+#: core/forms.py:104 core/models.py:208
+msgid "Passed"
+msgstr "通过"
+
+#: core/forms.py:104 core/models.py:209
+msgid "Failed"
+msgstr "未通过"
+
+#: core/models.py:28
+msgid "Admin"
+msgstr "管理员"
+
+#: core/models.py:65 templates/core/admin_dashboard.html:8
+msgid "Pending"
+msgstr "待定"
+
+#: core/models.py:66 templates/core/admin_dashboard.html:9
+msgid "Accepted"
+msgstr "已录用"
+
+#: core/models.py:67 templates/core/admin_dashboard.html:10
+msgid "Rejected"
+msgstr "已拒绝"
+
+#: core/models.py:68
+msgid "Retired"
+msgstr "已退出"
+
+#: core/models.py:171
+msgid "Scheduled"
+msgstr "已安排"
+
+#: core/models.py:172
+msgid "Completed"
+msgstr "已完成"
+
+#: core/models.py:173
+msgid "Cancelled"
+msgstr "已取消"
+
+#: core/models.py:174
+msgid "Auto-cancelled (20 min absence)"
+msgstr "自动取消（缺席20分钟）"
+
+#: core/models.py:234
+msgid "Late arrival"
+msgstr "迟到"
+
+#: core/models.py:235
+msgid "Automatic cancellation"
+msgstr "自动取消"
+
+#: core/models.py:236
+msgid "Lesson cancelled"
+msgstr "课程已取消"
+
+#: core/models.py:237
+msgid "Teacher retirement"
+msgstr "教师退出"
+
+#: core/models.py:238
+msgid "Lesson reminder"
+msgstr "课程提醒"
+
+#: core/models.py:267
+msgid "General"
+msgstr "一般"
+
+#: core/models.py:268
+msgid "Payment"
+msgstr "付款"
+
+#: core/views.py:66
+msgid "Lesson scheduled."
+msgstr "课程已安排。"
+
+#: core/views.py:68
+msgid "Schedule a lesson"
+msgstr "安排课程"
+
+#: core/views.py:79
+msgid "Review trial lesson"
+msgstr "评估试听课"
+
+#: core/views.py:90 templates/core/admin_dashboard.html:5
+msgid "Upload a resource"
+msgstr "上传资源"
+
+#: core/views.py:101 templates/core/admin_dashboard.html:6
+msgid "Post an announcement"
+msgstr "发布公告"
+
+#: core/views.py:118 templates/core/teacher_dashboard.html:5
+msgid "Trial lesson application"
+msgstr "试听课申请"
+
+#: core/views.py:150
+#, python-format
+msgid "Your level is %(level)s."
+msgstr "您的级别是%(level)s。"
+
+#: core/views.py:152
+msgid "Diagnostic test"
+msgstr "诊断测试"
+
+#: templates/base.html:7 templates/base.html:13
+msgid "Tutoring Platform"
+msgstr "辅导平台"
+
+#: templates/base.html:16
+msgid "Calendar"
+msgstr "日历"
+
+#: templates/base.html:17 templates/core/resources.html:3
+msgid "Resources"
+msgstr "学习资源"
+
+#: templates/base.html:18
+msgid "Board"
+msgstr "公告栏"
+
+#: templates/base.html:32
+msgid "Log out"
+msgstr "退出登录"
+
+#: templates/core/admin_dashboard.html:3
+msgid "Admin dashboard"
+msgstr "管理员主页"
+
+#: templates/core/admin_dashboard.html:4
+msgid "Match students to tutors"
+msgstr "为学生匹配导师"
+
+#: templates/core/admin_dashboard.html:12
+msgid "Notifications"
+msgstr "通知"
+
+#: templates/core/announcements.html:3
+msgid "Communication board"
+msgstr "交流公告栏"
+
+#: templates/core/announcements.html:9
+msgid "No announcements yet."
+msgstr "暂无公告。"
+
+#: templates/core/calendar.html:3
+msgid "Lesson calendar"
+msgstr "课程日历"
+
+#: templates/core/form.html:6
+msgid "Save"
+msgstr "保存"
+
+#: templates/core/matching.html:3
+msgid "Students waiting for a trial lesson"
+msgstr "等待试听课的学生"
+
+#: templates/core/matching.html:5
+msgid "Level"
+msgstr "级别"
+
+#: templates/core/matching.html:5
+msgid "Matching tutors"
+msgstr "匹配的导师"
+
+#: templates/core/matching.html:8
+msgid "No pending tutor prefers this level"
+msgstr "没有待定导师选择此级别"
+
+#: templates/core/matching.html:9
+msgid "Nobody is waiting."
+msgstr "目前没有人在等待。"
+
+#: templates/core/resources.html:6
+msgid "Download"
+msgstr "下载"
+
+#: templates/core/resources.html:7
+msgid "Open link"
+msgstr "打开链接"
+
+#: templates/core/resources.html:8
+msgid "No resources yet."
+msgstr "暂无资源。"
+
+#: templates/core/student_dashboard.html:3
+msgid "Student dashboard"
+msgstr "学生主页"
+
+#: templates/core/student_dashboard.html:5
+msgid "Your English level"
+msgstr "您的英语级别"
+
+#: templates/core/student_dashboard.html:7
+msgid "Take the diagnostic test"
+msgstr "参加诊断测试"
+
+#: templates/core/student_dashboard.html:9
+#: templates/core/teacher_dashboard.html:6
+msgid "Upcoming lessons"
+msgstr "即将开始的课程"
+
+#: templates/core/student_dashboard.html:12
+#: templates/core/teacher_dashboard.html:9
+msgid "Check in"
+msgstr "签到"
+
+#: templates/core/teacher_dashboard.html:3
+msgid "Teacher dashboard"
+msgstr "教师主页"
+
+#: templates/core/teacher_dashboard.html:4
+msgid "Application status"
+msgstr "申请状态"
+
+#: templates/core/teacher_dashboard.html:10
+msgid "Reason"
+msgstr "原因"
+
+#: templates/core/teacher_dashboard.html:10
+msgid "Cancel"
+msgstr "取消"
+
+#: templates/core/teacher_dashboard.html:13
+msgid "Retire from the platform?"
+msgstr "确定退出平台吗？"
+
+#: templates/core/teacher_dashboard.html:14
+msgid "Retire"
+msgstr "退出"
+
+#: templates/registration/login.html:3 templates/registration/login.html:5
+msgid "Log in"
+msgstr "登录"
+
+#: templates/registration/login.html:7 templates/registration/signup.html:3
+msgid "Create an account"
+msgstr "创建账户"
+
+#: templates/registration/signup.html:5
+msgid "Sign up"
+msgstr "注册"
