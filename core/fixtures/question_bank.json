@@ -1,0 +1,1132 @@
+[
+  {
+    "model": "core.proficiencylevel",
+    "pk": 1,
+    "fields": {
+      "name": "Beginner",
+      "min_score": 0,
+      "max_score": 9,
+      "sort_order": 1
+    }
+  },
+  {
+    "model": "core.proficiencylevel",
+    "pk": 2,
+    "fields": {
+      "name": "Intermediate",
+      "min_score": 10,
+      "max_score": 17,
+      "sort_order": 2
+    }
+  },
+  {
+    "model": "core.proficiencylevel",
+    "pk": 3,
+    "fields": {
+      "name": "Advanced",
+      "min_score": 18,
+      "max_score": 25,
+      "sort_order": 3
+    }
+  },
+  {
+    "model": "core.question",
+    "pk": 1,
+    "fields": {
+      "text": "She ___ to school every day.",
+      "is_active": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 1,
+    "fields": {
+      "question": 1,
+      "text": "go",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 2,
+    "fields": {
+      "question": 1,
+      "text": "going",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 3,
+    "fields": {
+      "question": 1,
+      "text": "gone",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 4,
+    "fields": {
+      "question": 1,
+      "text": "goes",
+      "is_correct": true
+    }
+  },
+  {
+    "model": "core.question",
+    "pk": 2,
+    "fields": {
+      "text": "I ___ a student.",
+      "is_active": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 5,
+    "fields": {
+      "question": 2,
+      "text": "are",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 6,
+    "fields": {
+      "question": 2,
+      "text": "be",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 7,
+    "fields": {
+      "question": 2,
+      "text": "am",
+      "is_correct": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 8,
+    "fields": {
+      "question": 2,
+      "text": "is",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.question",
+    "pk": 3,
+    "fields": {
+      "text": "There ___ two apples on the table.",
+      "is_active": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 9,
+    "fields": {
+      "question": 3,
+      "text": "be",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 10,
+    "fields": {
+      "question": 3,
+      "text": "are",
+      "is_correct": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 11,
+    "fields": {
+      "question": 3,
+      "text": "is",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 12,
+    "fields": {
+      "question": 3,
+      "text": "am",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.question",
+    "pk": 4,
+    "fields": {
+      "text": "He doesn't ___ coffee.",
+      "is_active": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 13,
+    "fields": {
+      "question": 4,
+      "text": "like",
+      "is_correct": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 14,
+    "fields": {
+      "question": 4,
+      "text": "likes",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 15,
+    "fields": {
+      "question": 4,
+      "text": "liking",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 16,
+    "fields": {
+      "question": 4,
+      "text": "liked",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.question",
+    "pk": 5,
+    "fields": {
+      "text": "Choose the plural of \"child\".",
+      "is_active": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 17,
+    "fields": {
+      "question": 5,
+      "text": "childs",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 18,
+    "fields": {
+      "question": 5,
+      "text": "childes",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 19,
+    "fields": {
+      "question": 5,
+      "text": "childrens",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 20,
+    "fields": {
+      "question": 5,
+      "text": "children",
+      "is_correct": true
+    }
+  },
+  {
+    "model": "core.question",
+    "pk": 6,
+    "fields": {
+      "text": "We ___ football yesterday.",
+      "is_active": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 21,
+    "fields": {
+      "question": 6,
+      "text": "plays",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 22,
+    "fields": {
+      "question": 6,
+      "text": "playing",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 23,
+    "fields": {
+      "question": 6,
+      "text": "played",
+      "is_correct": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 24,
+    "fields": {
+      "question": 6,
+      "text": "play",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.question",
+    "pk": 7,
+    "fields": {
+      "text": "Where ___ you live?",
+      "is_active": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 25,
+    "fields": {
+      "question": 7,
+      "text": "is",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 26,
+    "fields": {
+      "question": 7,
+      "text": "do",
+      "is_correct": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 27,
+    "fields": {
+      "question": 7,
+      "text": "does",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 28,
+    "fields": {
+      "question": 7,
+      "text": "are",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.question",
+    "pk": 8,
+    "fields": {
+      "text": "This book is ___ than that one.",
+      "is_active": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 29,
+    "fields": {
+      "question": 8,
+      "text": "better",
+      "is_correct": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 30,
+    "fields": {
+      "question": 8,
+      "text": "good",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 31,
+    "fields": {
+      "question": 8,
+      "text": "best",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 32,
+    "fields": {
+      "question": 8,
+      "text": "more good",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.question",
+    "pk": 9,
+    "fields": {
+      "text": "I have lived here ___ 2020.",
+      "is_active": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 33,
+    "fields": {
+      "question": 9,
+      "text": "for",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 34,
+    "fields": {
+      "question": 9,
+      "text": "from",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 35,
+    "fields": {
+      "question": 9,
+      "text": "during",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 36,
+    "fields": {
+      "question": 9,
+      "text": "since",
+      "is_correct": true
+    }
+  },
+  {
+    "model": "core.question",
+    "pk": 10,
+    "fields": {
+      "text": "Choose the opposite of \"ancient\".",
+      "is_active": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 37,
+    "fields": {
+      "question": 10,
+      "text": "antique",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 38,
+    "fields": {
+      "question": 10,
+      "text": "historic",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 39,
+    "fields": {
+      "question": 10,
+      "text": "modern",
+      "is_correct": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 40,
+    "fields": {
+      "question": 10,
+      "text": "old",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.question",
+    "pk": 11,
+    "fields": {
+      "text": "If it rains tomorrow, we ___ at home.",
+      "is_active": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 41,
+    "fields": {
+      "question": 11,
+      "text": "stay will",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 42,
+    "fields": {
+      "question": 11,
+      "text": "will stay",
+      "is_correct": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 43,
+    "fields": {
+      "question": 11,
+      "text": "stayed",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 44,
+    "fields": {
+      "question": 11,
+      "text": "would stay",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.question",
+    "pk": 12,
+    "fields": {
+      "text": "She asked me where I ___.",
+      "is_active": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 45,
+    "fields": {
+      "question": 12,
+      "text": "lived",
+      "is_correct": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 46,
+    "fields": {
+      "question": 12,
+      "text": "live",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 47,
+    "fields": {
+      "question": 12,
+      "text": "do live",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 48,
+    "fields": {
+      "question": 12,
+      "text": "am living",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.question",
+    "pk": 13,
+    "fields": {
+      "text": "The letter ___ by the manager yesterday.",
+      "is_active": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 49,
+    "fields": {
+      "question": 13,
+      "text": "signed",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 50,
+    "fields": {
+      "question": 13,
+      "text": "has signed",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 51,
+    "fields": {
+      "question": 13,
+      "text": "is signing",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 52,
+    "fields": {
+      "question": 13,
+      "text": "was signed",
+      "is_correct": true
+    }
+  },
+  {
+    "model": "core.question",
+    "pk": 14,
+    "fields": {
+      "text": "I'm looking forward ___ you soon.",
+      "is_active": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 53,
+    "fields": {
+      "question": 14,
+      "text": "seeing",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 54,
+    "fields": {
+      "question": 14,
+      "text": "see",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 55,
+    "fields": {
+      "question": 14,
+      "text": "to seeing",
+      "is_correct": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 56,
+    "fields": {
+      "question": 14,
+      "text": "to see",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.question",
+    "pk": 15,
+    "fields": {
+      "text": "By the time we arrived, the film ___.",
+      "is_active": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 57,
+    "fields": {
+      "question": 15,
+      "text": "starts",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 58,
+    "fields": {
+      "question": 15,
+      "text": "had started",
+      "is_correct": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 59,
+    "fields": {
+      "question": 15,
+      "text": "started",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 60,
+    "fields": {
+      "question": 15,
+      "text": "has started",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.question",
+    "pk": 16,
+    "fields": {
+      "text": "Choose the word closest in meaning to \"reluctant\".",
+      "is_active": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 61,
+    "fields": {
+      "question": 16,
+      "text": "unwilling",
+      "is_correct": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 62,
+    "fields": {
+      "question": 16,
+      "text": "eager",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 63,
+    "fields": {
+      "question": 16,
+      "text": "curious",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 64,
+    "fields": {
+      "question": 16,
+      "text": "careless",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.question",
+    "pk": 17,
+    "fields": {
+      "text": "He suggested ___ a taxi.",
+      "is_active": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 65,
+    "fields": {
+      "question": 17,
+      "text": "to take",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 66,
+    "fields": {
+      "question": 17,
+      "text": "take",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 67,
+    "fields": {
+      "question": 17,
+      "text": "took",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 68,
+    "fields": {
+      "question": 17,
+      "text": "taking",
+      "is_correct": true
+    }
+  },
+  {
+    "model": "core.question",
+    "pk": 18,
+    "fields": {
+      "text": "Neither the teacher nor the students ___ ready.",
+      "is_active": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 69,
+    "fields": {
+      "question": 18,
+      "text": "is",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 70,
+    "fields": {
+      "question": 18,
+      "text": "been",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 71,
+    "fields": {
+      "question": 18,
+      "text": "were",
+      "is_correct": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 72,
+    "fields": {
+      "question": 18,
+      "text": "was",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.question",
+    "pk": 19,
+    "fields": {
+      "text": "If I ___ you, I would accept the offer.",
+      "is_active": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 73,
+    "fields": {
+      "question": 19,
+      "text": "was being",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 74,
+    "fields": {
+      "question": 19,
+      "text": "were",
+      "is_correct": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 75,
+    "fields": {
+      "question": 19,
+      "text": "am",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 76,
+    "fields": {
+      "question": 19,
+      "text": "be",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.question",
+    "pk": 20,
+    "fields": {
+      "text": "Hardly ___ the room when the phone rang.",
+      "is_active": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 77,
+    "fields": {
+      "question": 20,
+      "text": "had I entered",
+      "is_correct": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 78,
+    "fields": {
+      "question": 20,
+      "text": "I had entered",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 79,
+    "fields": {
+      "question": 20,
+      "text": "I entered",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 80,
+    "fields": {
+      "question": 20,
+      "text": "did I entered",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.question",
+    "pk": 21,
+    "fields": {
+      "text": "Choose the correct sentence.",
+      "is_active": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 81,
+    "fields": {
+      "question": 21,
+      "text": "The datas was analysed carefully.",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 82,
+    "fields": {
+      "question": 21,
+      "text": "The data was analyse carefully.",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 83,
+    "fields": {
+      "question": 21,
+      "text": "The datum were analysed carefully.",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 84,
+    "fields": {
+      "question": 21,
+      "text": "The data were analysed carefully.",
+      "is_correct": true
+    }
+  },
+  {
+    "model": "core.question",
+    "pk": 22,
+    "fields": {
+      "text": "She would rather you ___ smoke here.",
+      "is_active": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 85,
+    "fields": {
+      "question": 22,
+      "text": "not",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 86,
+    "fields": {
+      "question": 22,
+      "text": "won't",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 87,
+    "fields": {
+      "question": 22,
+      "text": "didn't",
+      "is_correct": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 88,
+    "fields": {
+      "question": 22,
+      "text": "don't",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.question",
+    "pk": 23,
+    "fields": {
+      "text": "Choose the word closest in meaning to \"ubiquitous\".",
+      "is_active": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 89,
+    "fields": {
+      "question": 23,
+      "text": "hard to see",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 90,
+    "fields": {
+      "question": 23,
+      "text": "found everywhere",
+      "is_correct": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 91,
+    "fields": {
+      "question": 23,
+      "text": "very rare",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 92,
+    "fields": {
+      "question": 23,
+      "text": "extremely large",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.question",
+    "pk": 24,
+    "fields": {
+      "text": "Not until the results were published ___ the scale of the problem.",
+      "is_active": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 93,
+    "fields": {
+      "question": 24,
+      "text": "did they realise",
+      "is_correct": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 94,
+    "fields": {
+      "question": 24,
+      "text": "they realised",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 95,
+    "fields": {
+      "question": 24,
+      "text": "they did realise",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 96,
+    "fields": {
+      "question": 24,
+      "text": "realised they",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.question",
+    "pk": 25,
+    "fields": {
+      "text": "Choose the correctly punctuated sentence.",
+      "is_active": true
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 97,
+    "fields": {
+      "question": 25,
+      "text": "My brother who lives in Shanghai, is a doctor.",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 98,
+    "fields": {
+      "question": 25,
+      "text": "My brother, who lives in Shanghai is a doctor.",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 99,
+    "fields": {
+      "question": 25,
+      "text": "My brother who, lives in Shanghai, is a doctor.",
+      "is_correct": false
+    }
+  },
+  {
+    "model": "core.answeroption",
+    "pk": 100,
+    "fields": {
+      "question": 25,
+      "text": "My brother, who lives in Shanghai, is a doctor.",
+      "is_correct": true
+    }
+  }
+]
