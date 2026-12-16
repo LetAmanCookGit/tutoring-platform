@@ -318,3 +318,63 @@ msgstr "注册"
 #: core/forms.py
 msgid "Time zone"
 msgstr "时区"
+
+#: core/forms.py
+msgid "Preferred language"
+msgstr "首选语言"
+
+#: core/forms.py
+msgid "Bio"
+msgstr "个人简介"
+
+#: core/forms.py
+msgid "Lesson type"
+msgstr "课程类型"
+
+#: core/forms.py
+msgid "Start time"
+msgstr "开始时间"
+
+#: core/forms.py
+msgid "Duration minutes"
+msgstr "时长（分钟）"
+
+#: core/forms.py
+msgid "Meeting link"
+msgstr "会议链接"
+
+#: core/forms.py
+msgid "Title"
+msgstr "标题"
+
+#: core/forms.py
+msgid "Description"
+msgstr "说明"
+
+#: core/forms.py
+msgid "File"
+msgstr "文件"
+
+#: core/forms.py
+msgid "Link"
+msgstr "链接"
+
+#: core/forms.py
+msgid "Message"
+msgstr "内容"
+
+#: core/forms.py
+msgid "Category"
+msgstr "类别"
+
+#: core/forms.py
+msgid "Pin to the top"
+msgstr "置顶"
+
+#: core/forms.py
+msgid "Outcome"
+msgstr "结果"
+
+#: core/forms.py
+msgid "Notes"
+msgstr "备注"

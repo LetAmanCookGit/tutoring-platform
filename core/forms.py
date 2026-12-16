@@ -25,6 +25,7 @@ class SignUpForm(UserCreationForm):
     class Meta(UserCreationForm.Meta):
         model = User
         fields = ("username", "email", "first_name", "last_name", "preferred_language", "time_zone")
+        labels = {"preferred_language": _("Preferred language")}
 
     @transaction.atomic
     def save(self, commit=True):
@@ -60,16 +61,17 @@ class TeacherApplicationForm(forms.ModelForm):
     class Meta:
         model = TeacherProfile
         fields = ("bio", "preferred_levels")
+        labels = {"bio": _("Bio")}
 
 
 class ScheduleLessonForm(forms.Form):
-    teacher = forms.ModelChoiceField(queryset=TeacherProfile.objects.select_related("user"))
-    student = forms.ModelChoiceField(queryset=StudentProfile.objects.select_related("user"))
-    lesson_type = forms.ChoiceField(choices=[("TRIAL", _("Trial")), ("REGULAR", _("Regular"))])
-    start_time = forms.DateTimeField(widget=forms.DateTimeInput(attrs={"type": "datetime-local"}),
+    teacher = forms.ModelChoiceField(label=_("Teacher"), queryset=TeacherProfile.objects.select_related("user"))
+    student = forms.ModelChoiceField(label=_("Student"), queryset=StudentProfile.objects.select_related("user"))
+    lesson_type = forms.ChoiceField(label=_("Lesson type"), choices=[("TRIAL", _("Trial")), ("REGULAR", _("Regular"))])
+    start_time = forms.DateTimeField(label=_("Start time"), widget=forms.DateTimeInput(attrs={"type": "datetime-local"}),
                                      help_text=_("In your own time zone"))
-    duration_minutes = forms.IntegerField(min_value=15, max_value=180, initial=30)
-    meeting_link = forms.URLField(required=False)
+    duration_minutes = forms.IntegerField(label=_("Duration minutes"), min_value=15, max_value=180, initial=30)
+    meeting_link = forms.URLField(label=_("Meeting link"), required=False)
 
     def clean(self):
         data = super().clean()
@@ -91,6 +93,8 @@ class ResourceForm(forms.ModelForm):
     class Meta:
         model = Resource
         fields = ("title", "description", "level", "file", "url")
+        labels = {"title": _("Title"), "description": _("Description"), "level": _("Level"),
+                  "file": _("File"), "url": _("Link")}
 
     def clean(self):
         data = super().clean()
@@ -103,8 +107,10 @@ class AnnouncementForm(forms.ModelForm):
     class Meta:
         model = Announcement
         fields = ("title", "body", "category", "is_pinned")
+        labels = {"title": _("Title"), "body": _("Message"), "category": _("Category"),
+                  "is_pinned": _("Pin to the top")}
 
 
 class TrialReviewForm(forms.Form):
-    outcome = forms.ChoiceField(choices=[("PASSED", _("Passed")), ("FAILED", _("Failed"))])
-    notes = forms.CharField(widget=forms.Textarea, required=False)
+    outcome = forms.ChoiceField(label=_("Outcome"), choices=[("PASSED", _("Passed")), ("FAILED", _("Failed"))])
+    notes = forms.CharField(label=_("Notes"), widget=forms.Textarea, required=False)
