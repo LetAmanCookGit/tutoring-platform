@@ -1,5 +1,5 @@
 from io import StringIO
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 from django.core import mail
 from django.core.management import call_command
@@ -7,9 +7,9 @@ from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from . import services
+from . import algorithms, services
 from .forms import ScheduleLessonForm
-from .models import (AnswerOption, DiagnosticAttempt, Lesson, Notification, ProficiencyLevel,
+from .models import (AnswerOption, DiagnosticAttempt, Lesson, LessonCancellation, Notification, ProficiencyLevel,
                      Question, Resource, StudentProfile, TeacherLevelPreference, TeacherProfile,
                      User)
 
@@ -217,7 +217,7 @@ class SC7_Dashboards(BaseData):
         self.assertContains(response, "No upcoming lessons.")
 
 
-class SC8_TimeZoneSafety(TestCase):
+class TimeZoneSafety(TestCase):
     """A bad saved time zone must never crash the site, and sign-up must not accept one."""
 
     def test_bad_saved_zone_does_not_crash_pages(self):
@@ -245,7 +245,7 @@ class SC8_TimeZoneSafety(TestCase):
         self.assertTrue(User.objects.filter(username="newbie").exists())
 
 
-class SC8_FixTimeZonesCommand(TestCase):
+class FixTimeZonesCommand(TestCase):
     def test_command_repairs_spaces(self):
         user = User.objects.create_user("fixme", password="pw-12345-xyz", role="STUDENT")
         user.time_zone = "Africa/Addis Ababa"
@@ -253,3 +253,134 @@ class SC8_FixTimeZonesCommand(TestCase):
         call_command("fix_time_zones", stdout=StringIO())
         user.refresh_from_db()
         self.assertEqual(user.time_zone, "Africa/Addis_Ababa")
+
+
+class Efficiency(TestCase):
+    """Efficiency: the number of database queries must not grow with the amount of data."""
+
+    def setUp(self):
+        self.level = ProficiencyLevel.objects.create(name="Beginner", min_score=0, max_score=25, sort_order=1)
+
+    def _lessons(self, n):
+        teacher_user = User.objects.create_user("eff_t", password="pw-12345-xyz", role="TEACHER")
+        student_user = User.objects.create_user("eff_s", password="pw-12345-xyz", role="STUDENT")
+        teacher = TeacherProfile.objects.create(user=teacher_user, application_status="ACCEPTED")
+        student = StudentProfile.objects.create(user=student_user, current_level=self.level)
+        base = timezone.now() + timedelta(days=2)
+        for i in range(n):
+            Lesson.objects.create(teacher=teacher, student=student, lesson_type="REGULAR", created_by=teacher_user,
+                                  start_time=base + timedelta(hours=2 * i), duration_minutes=30)
+        return teacher, student, base
+
+    def test_is_free_uses_one_query_whatever_the_number_of_lessons(self):
+        teacher, student, base = self._lessons(100)
+        with self.assertNumQueries(1):
+            services.is_free(teacher, student, base + timedelta(days=30), 30)
+
+    def test_auto_cancel_and_reminders_finish_quickly_for_many_lessons(self):
+        self._lessons(300)
+        start = timezone.now()
+        services.send_due_reminders()
+        services.auto_cancel_overdue()
+        self.assertLess((timezone.now() - start).total_seconds(), 2.0)
+
+    def test_matching_queries_grow_per_waiting_student_not_per_teacher(self):
+        for i in range(5):
+            u = User.objects.create_user(f"w{i}", password="pw-12345-xyz", role="STUDENT")
+            StudentProfile.objects.create(user=u, current_level=self.level)
+        # 1 query for the waiting students + 1 per student for matching teachers
+        with self.assertNumQueries(6):
+            services.matching_suggestions()
+
+
+class DataStructures(BaseData):
+    """Correctness and reliability of the hand-written structures in core/algorithms.py."""
+
+    def test_linked_queue_is_first_in_first_out(self):
+        q = algorithms.LinkedQueue()
+        for item in [1, 2, 3]:
+            q.enqueue(item)
+        self.assertEqual([q.dequeue(), q.dequeue()], [1, 2])
+        q.enqueue(4)                                  # tail still correct after dequeues
+        self.assertEqual([q.dequeue(), q.dequeue()], [3, 4])
+        self.assertTrue(q.is_empty())
+        with self.assertRaises(IndexError):
+            q.dequeue()
+        q.enqueue(5)                                  # works again after being emptied
+        self.assertEqual((len(q), q.dequeue()), (1, 5))
+
+    def test_stack_is_last_in_first_out_and_limited(self):
+        s = algorithms.Stack(limit=3)
+        for item in [1, 2, 3, 4]:
+            s.push(item)
+        self.assertEqual(s.items, [2, 3, 4])          # oldest action dropped
+        self.assertEqual([s.pop(), s.peek()], [4, 3])
+        s.pop(); s.pop()
+        with self.assertRaises(IndexError):
+            s.pop()
+
+    def _pending_teacher(self, name):
+        u = User.objects.create_user(name, f"{name}@example.com", "pw-123456", role=User.Role.TEACHER)
+        t = TeacherProfile.objects.create(user=u)
+        TeacherLevelPreference.objects.create(teacher=t, level=self.intermediate)
+        return t
+
+    def _waiting_student(self, name, minutes_ago):
+        u = User.objects.create_user(name, f"{name}@example.com", "pw-123456", role=User.Role.STUDENT)
+        s = StudentProfile.objects.create(user=u, current_level=self.intermediate)
+        DiagnosticAttempt.objects.create(student=s, score=12,
+                                         submitted_at=timezone.now() - timedelta(minutes=minutes_ago))
+        return s
+
+    def test_fifo_matching_keeps_test_order_and_shares_tutors(self):
+        self.student.current_level = None             # the base student is not waiting
+        self.student.save()
+        a, b = self._pending_teacher("tutor_a"), self._pending_teacher("tutor_b")
+        late = self._waiting_student("late", 5)
+        early = self._waiting_student("early", 50)
+        middle = self._waiting_student("middle", 20)
+        pairs = algorithms.fifo_trial_matching()
+        self.assertEqual([s for s, _ in pairs], [early, middle, late])
+        self.assertEqual([t for _, t in pairs], [a, b, a])    # least-loaded tutor each time
+
+    def test_busy_grid_marks_every_slot_a_lesson_touches(self):
+        zone = timezone.get_current_timezone()                # UTC in tests
+        day = (timezone.now() + timedelta(days=2)).date()
+        start = datetime.combine(day, time(16, 15), tzinfo=zone)
+        lesson = Lesson(start_time=start, duration_minutes=60)
+        grid = algorithms.busy_grid([lesson], day, zone)
+        # 16:15-17:15 touches the 16:00, 16:30 and 17:00 slots (16, 17, 18 from 08:00)
+        self.assertEqual([s for s in range(algorithms.SLOTS_PER_DAY) if grid[0][s]], [16, 17, 18])
+        self.assertEqual(len(grid), 7)
+
+    def test_first_free_slot_skips_both_timetables(self):
+        zone = algorithms.zone_for(self.student.user.time_zone)   # the grid uses the student's zone
+        now = datetime.combine(timezone.now().date(), time(23, 0), tzinfo=zone)   # today is over
+        tomorrow = now.date() + timedelta(days=1)
+        at = lambda h, m: datetime.combine(tomorrow, time(h, m), tzinfo=zone)
+        Lesson.objects.create(teacher=self.teacher, student=self.student, created_by=self.admin,
+                              lesson_type="TRIAL", start_time=at(8, 0), duration_minutes=60)
+        other = User.objects.create_user("other_t", "o@example.com", "pw-123456", role=User.Role.TEACHER)
+        Lesson.objects.create(teacher=TeacherProfile.objects.create(user=other), student=self.student,
+                              created_by=self.admin, lesson_type="TRIAL", start_time=at(9, 0),
+                              duration_minutes=30)
+        self.assertEqual(algorithms.first_common_free_slot(self.teacher, self.student, 30, now=now),
+                         at(9, 30))
+
+    def test_undo_restores_the_most_recent_cancellation_first(self):
+        self.client.force_login(self.teacher.user)
+        first, second = self.lesson(60 * 24), self.lesson(60 * 48)
+        for lesson in (first, second):
+            self.client.post(reverse("cancel_lesson", args=[lesson.pk]), {"reason": "ill"})
+        self.client.post(reverse("undo_cancellation"))
+        first.refresh_from_db(); second.refresh_from_db()
+        self.assertEqual((first.status, second.status), ("CANCELLED", "SCHEDULED"))
+        self.assertFalse(LessonCancellation.objects.filter(lesson=second).exists())
+
+    def test_undo_skips_a_lesson_whose_time_was_taken(self):
+        lesson = self.lesson(60 * 24)
+        services.cancel_lesson(lesson, self.teacher.user, "ill")
+        self.lesson(60 * 24)                           # the slot is booked again
+        stack = algorithms.Stack([lesson.pk])
+        self.assertIsNone(algorithms.undo_last_cancellation(self.teacher.user, stack))
+        self.assertTrue(stack.is_empty())

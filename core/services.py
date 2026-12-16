@@ -17,14 +17,18 @@ REMINDER_WINDOW = timedelta(hours=24)
 # ---------- Task 4: diagnostic test ----------
 def level_for_score(score):
     """Return the ProficiencyLevel whose min_score <= score <= max_score."""
+    # One range query: the bands live in the database, so changing a band needs no code change.
     return ProficiencyLevel.objects.get(min_score__lte=score, max_score__gte=score)
 
 
 @transaction.atomic
 def submit_attempt(attempt, selected_option_ids):
+    # @transaction.atomic: the answers, the score and the level are saved together or not at all.
     options = AnswerOption.objects.filter(id__in=selected_option_ids)
+    # bulk_create stores all 25 answers with a single INSERT instead of 25.
     AttemptAnswer.objects.bulk_create(
         [AttemptAnswer(attempt=attempt, selected_option=o) for o in options])
+    # The database counts the correct answers, so the browser can never send its own score.
     attempt.score = options.filter(is_correct=True).count()
     attempt.submitted_at = timezone.now()
     attempt.save()
@@ -59,6 +63,8 @@ def students_waiting_for_trial():
 
 def matching_suggestions():
     """{student: [pending teachers whose preferred levels include the student's level]}"""
+    # For each waiting student, a join through TeacherLevelPreference finds the pending
+    # teachers who prefer that student's level. select_related("user") avoids one query per name.
     return {
         s: list(TeacherProfile.objects.filter(
             application_status=TeacherProfile.Status.PENDING,
@@ -74,6 +80,8 @@ def lesson_end(lesson):
 def is_free(teacher, student, start, duration_minutes, ignore_lesson=None):
     """True if neither person has another scheduled lesson overlapping [start, end)."""
     end = start + timedelta(minutes=duration_minutes)
+    # The database narrows the search to this teacher's or student's lessons that start before
+    # the new lesson ends (and within the last 24 hours, which bounds the lesson length).
     nearby = (Lesson.objects
               .filter(status=Lesson.Status.SCHEDULED,
                       start_time__lt=end,
@@ -81,6 +89,8 @@ def is_free(teacher, student, start, duration_minutes, ignore_lesson=None):
               .filter(Q(teacher=teacher) | Q(student=student)))
     if ignore_lesson is not None:
         nearby = nearby.exclude(pk=ignore_lesson.pk)
+    # Two intervals overlap when each starts before the other ends; a lesson that ends exactly
+    # when the new one starts (back to back) is allowed because the test is a strict ">".
     return not any(lesson_end(other) > start for other in nearby)
 
 
@@ -133,6 +143,8 @@ def auto_cancel_overdue(now=None):
     for lesson in Lesson.objects.filter(status=Lesson.Status.SCHEDULED,
                                         start_time__lte=now - ABSENCE_LIMIT):
         checked_in = set(lesson.attendance.values_list("user_id", flat=True))
+        # Set difference: anyone expected (teacher, student) who has not checked in.
+        # Only SCHEDULED lessons are read, so a cancelled lesson is never cancelled twice.
         if {lesson.teacher.user_id, lesson.student.user_id} - checked_in:
             cancel_lesson(lesson, None, "No check-in within 20 minutes of the start", automatic=True)
             cancelled += 1
@@ -149,6 +161,7 @@ def send_due_reminders(now=None):
         send_mail("Lesson reminder",
                   f"Your lesson starts at {lesson.start_time:%Y-%m-%d %H:%M} UTC.",
                   None, [r for r in recipients if r])
+        # The flag is saved straight after sending, so the next run (every 5 minutes) skips it.
         lesson.reminder_sent = True
         lesson.save(update_fields=["reminder_sent"])
         sent += 1

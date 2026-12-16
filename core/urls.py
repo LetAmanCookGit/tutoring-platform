@@ -17,6 +17,7 @@ urlpatterns = [
     path("student/", views.student_dashboard, name="student_dashboard"),
     path("student/test/", views.diagnostic_test, name="diagnostic_test"),
     path("lessons/<int:lesson_id>/cancel/", views.cancel_lesson, name="cancel_lesson"),
+    path("lessons/undo/", views.undo_cancellation, name="undo_cancellation"),
     path("lessons/<int:lesson_id>/check-in/", views.check_in, name="check_in"),
     path("resources/", views.resources, name="resources"),
     path("announcements/", views.announcements, name="announcements"),

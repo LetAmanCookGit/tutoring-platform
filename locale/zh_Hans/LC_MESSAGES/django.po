@@ -378,3 +378,33 @@ msgstr "结果"
 #: core/forms.py
 msgid "Notes"
 msgstr "备注"
+
+msgid "Lesson restored."
+msgstr "课程已恢复。"
+
+msgid "Nothing could be restored."
+msgstr "没有可以恢复的课程。"
+
+msgid "Undo last cancellation"
+msgstr "撤销上一次取消"
+
+msgid "Trial lesson queue"
+msgstr "试课排队"
+
+msgid "First come, first served: students are listed in the order they finished the diagnostic test."
+msgstr "先到先得：学生按完成诊断测试的先后顺序排列。"
+
+msgid "Proposed tutor"
+msgstr "推荐老师"
+
+msgid "First free time"
+msgstr "最早空闲时间"
+
+msgid "No common free time this week"
+msgstr "本周没有共同的空闲时间"
+
+msgid "Schedule"
+msgstr "安排"
+
+msgid "All matching tutors"
+msgstr "所有匹配的老师"

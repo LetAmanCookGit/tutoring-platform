@@ -1,4 +1,17 @@
+"""
+Tutoring Platform - database models (Criterion C exemplar)
 
+Every table below is in Third Normal Form (3NF):
+  1NF - every field holds one atomic value; no repeating groups
+        (e.g. a teacher's preferred levels live in their own junction table,
+        not in a comma-separated column).
+  2NF - every non-key field depends on the WHOLE primary key
+        (all tables use a single-column surrogate key `id`, or the junction
+        table's composite key has no extra non-key fields).
+  3NF - no non-key field depends on another non-key field
+        (e.g. a level's name and score range are stored once in
+        ProficiencyLevel, not copied into every student row).
+"""
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.db import models
@@ -263,4 +276,3 @@ class Announcement(models.Model):
 
     class Meta:
         ordering = ["-is_pinned", "-created_at"]
-# Create your models here.

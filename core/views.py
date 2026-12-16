@@ -11,7 +11,7 @@ from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from .middleware import zone_for
-from . import services
+from . import algorithms, services
 from .decorators import role_required
 from .forms import (AnnouncementForm, DiagnosticTestForm, ResourceForm, ScheduleLessonForm,
                     SignUpForm, TeacherApplicationForm, TrialReviewForm)
@@ -52,7 +52,15 @@ def admin_dashboard(request):
 
 @role_required(User.Role.ADMIN)
 def matching(request):
-    return render(request, "core/matching.html", {"suggestions": services.matching_suggestions()})
+    zone = timezone.get_current_timezone()
+    proposals = []
+    for student, teacher in algorithms.fifo_trial_matching():   # queue order = fairness order
+        slot = algorithms.first_common_free_slot(teacher, student) if teacher else None
+        # datetime-local text in the admin's own zone, so the schedule form is pre-filled
+        start = timezone.localtime(slot, zone).strftime("%Y-%m-%dT%H:%M") if slot else ""
+        proposals.append({"student": student, "teacher": teacher, "slot": slot, "start": start})
+    return render(request, "core/matching.html", {"proposals": proposals,
+                                                  "suggestions": services.matching_suggestions()})
 
 
 @role_required(User.Role.ADMIN)
@@ -135,7 +143,24 @@ def cancel_lesson(request, lesson_id):
     if request.user.role == User.Role.TEACHER and lesson.teacher.user != request.user:
         raise PermissionDenied
     services.cancel_lesson(lesson, request.user, request.POST.get("reason", ""))
+    if request.user.role == User.Role.TEACHER:
+        stack = algorithms.Stack(request.session.get("undo_stack", []))
+        stack.push(lesson.pk)                       # remember it so it can be undone
+        request.session["undo_stack"] = stack.items
     return redirect("dashboard")
+
+
+@role_required(User.Role.TEACHER)
+@require_POST
+def undo_cancellation(request):
+    stack = algorithms.Stack(request.session.get("undo_stack", []))
+    lesson = algorithms.undo_last_cancellation(request.user, stack)
+    request.session["undo_stack"] = stack.items     # save the stack after popping
+    if lesson:
+        messages.success(request, _("Lesson restored."))
+    else:
+        messages.warning(request, _("Nothing could be restored."))
+    return redirect("teacher_dashboard")
 
 
 # ---------------- Student ----------------
