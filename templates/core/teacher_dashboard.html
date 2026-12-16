@@ -10,7 +10,7 @@
     <form method="post" action="{% url 'cancel_lesson' lesson.pk %}" class="d-inline">{% csrf_token %}<input name="reason" placeholder="{% translate 'Reason' %}"><button class="btn btn-sm btn-outline-danger">{% translate "Cancel" %}</button></form>
   </li>{% empty %}<li>{% translate "No upcoming lessons." %}</li>{% endfor %}</ul>
 {% if teacher.application_status != "RETIRED" %}
-<form method="post" action="{% url 'retire' %}" onsubmit="return confirm('{% translate "Retire from the platform?" %}')">{% csrf_token %}
+<form method="post" action="{% url 'retire' %}" data-confirm="{% translate 'Retire from the platform?' %}" onsubmit="return confirm(this.dataset.confirm)">{% csrf_token %}
   <button class="btn btn-danger">{% translate "Retire" %}</button></form>
 {% endif %}
 {% endblock %}

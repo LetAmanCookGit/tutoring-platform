@@ -1,4 +1,5 @@
 from datetime import timedelta
+from zoneinfo import available_timezones
 
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
@@ -16,6 +17,10 @@ class SignUpForm(UserCreationForm):
 
     role = forms.ChoiceField(label=_("I am a"),
                              choices=[(User.Role.TEACHER, _("Teacher")), (User.Role.STUDENT, _("Student"))])
+
+    # A drop-down of real zone names, so a typo such as "Africa/Addis Ababa" cannot be saved.
+    time_zone = forms.ChoiceField(label=_("Time zone"), initial="Asia/Shanghai",
+                                  choices=[(z, z) for z in sorted(available_timezones())])
 
     class Meta(UserCreationForm.Meta):
         model = User

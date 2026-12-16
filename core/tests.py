@@ -215,3 +215,41 @@ class SC7_Dashboards(BaseData):
         self.client.force_login(User.objects.get(username="wang"))
         response = self.client.get(reverse("dashboard"), follow=True)
         self.assertContains(response, "No upcoming lessons.")
+
+
+class SC8_TimeZoneSafety(TestCase):
+    """A bad saved time zone must never crash the site, and sign-up must not accept one."""
+
+    def test_bad_saved_zone_does_not_crash_pages(self):
+        user = User.objects.create_user("badzone", password="pw-12345-xyz", role="STUDENT")
+        StudentProfile.objects.create(user=user)
+        user.time_zone = "Africa/Addis Ababa"          # a space instead of an underscore
+        user.save()
+        self.client.login(username="badzone", password="pw-12345-xyz")
+        self.assertEqual(self.client.get("/student/").status_code, 200)
+        self.assertEqual(self.client.get("/calendar/events/").status_code, 200)
+
+    def test_signup_rejects_unknown_zone(self):
+        data = {"username": "newbie", "email": "n@example.com", "first_name": "N", "last_name": "B",
+                "preferred_language": "en", "time_zone": "Africa/Addis Ababa", "role": "STUDENT",
+                "password1": "pw-12345-xyz", "password2": "pw-12345-xyz"}
+        response = self.client.post("/signup/", data)
+        self.assertEqual(response.status_code, 200)                  # form shown again with an error
+        self.assertFalse(User.objects.filter(username="newbie").exists())
+
+    def test_signup_accepts_real_zone(self):
+        data = {"username": "newbie", "email": "n@example.com", "first_name": "N", "last_name": "B",
+                "preferred_language": "en", "time_zone": "Africa/Addis_Ababa", "role": "STUDENT",
+                "password1": "pw-12345-xyz", "password2": "pw-12345-xyz"}
+        self.client.post("/signup/", data)
+        self.assertTrue(User.objects.filter(username="newbie").exists())
+
+
+class SC8_FixTimeZonesCommand(TestCase):
+    def test_command_repairs_spaces(self):
+        user = User.objects.create_user("fixme", password="pw-12345-xyz", role="STUDENT")
+        user.time_zone = "Africa/Addis Ababa"
+        user.save()
+        call_command("fix_time_zones", stdout=StringIO())
+        user.refresh_from_db()
+        self.assertEqual(user.time_zone, "Africa/Addis_Ababa")

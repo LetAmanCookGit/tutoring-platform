@@ -1,5 +1,4 @@
 from datetime import timedelta
-from zoneinfo import ZoneInfo
 
 from django.contrib import messages
 from django.contrib.auth import login
@@ -11,6 +10,7 @@ from django.utils import timezone
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
+from .middleware import zone_for
 from . import services
 from .decorators import role_required
 from .forms import (AnnouncementForm, DiagnosticTestForm, ResourceForm, ScheduleLessonForm,
@@ -187,7 +187,7 @@ def calendar_events(request):
         lessons = Lesson.objects.filter(student__user=user)
     else:
         lessons = Lesson.objects.all()
-    zone = ZoneInfo(user.time_zone)
+    zone = zone_for(user.time_zone)
     events = []
     for lesson in lessons.exclude(status__in=["CANCELLED", "AUTO_CANCELLED"]).select_related(
             "teacher__user", "student__user"):

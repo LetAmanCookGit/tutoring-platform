@@ -314,3 +314,7 @@ msgstr "创建账户"
 #: templates/registration/signup.html:5
 msgid "Sign up"
 msgstr "注册"
+
+#: core/forms.py
+msgid "Time zone"
+msgstr "时区"
