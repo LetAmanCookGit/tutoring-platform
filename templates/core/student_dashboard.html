@@ -7,8 +7,8 @@
   <p><a class="btn btn-primary" href="{% url 'diagnostic_test' %}">{% translate "Take the diagnostic test" %}</a></p>
 {% endif %}
 <h2>{% translate "Upcoming lessons" %}</h2>
-<ul>{% for lesson in student.lessons.all %}{% if lesson.status == "SCHEDULED" %}
-  <li>{{ lesson.start_time }} – {{ lesson.teacher }}
+<ul>{% for lesson in upcoming %}
+  <li>{{ lesson.start_time }} – {{ lesson.get_lesson_type_display }} – {{ lesson.teacher }}
     <form method="post" action="{% url 'check_in' lesson.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-success">{% translate "Check in" %}</button></form></li>
-{% endif %}{% empty %}<li>—</li>{% endfor %}</ul>
+{% empty %}<li>{% translate "No upcoming lessons." %}</li>{% endfor %}</ul>
 {% endblock %}

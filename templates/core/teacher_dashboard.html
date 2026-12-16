@@ -4,14 +4,13 @@
 <p>{% translate "Application status" %}: <strong>{{ teacher.get_application_status_display }}</strong></p>
 <p><a href="{% url 'teacher_application' %}">{% translate "Trial lesson application" %}</a></p>
 <h2>{% translate "Upcoming lessons" %}</h2>
-<ul>{% for lesson in teacher.lessons.all %}{% if lesson.status == "SCHEDULED" %}
-  <li>{{ lesson.start_time }} – {{ lesson.student }}
+<ul>{% for lesson in upcoming %}
+  <li>{{ lesson.start_time }} – {{ lesson.get_lesson_type_display }} – {{ lesson.student }}
     <form method="post" action="{% url 'check_in' lesson.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-success">{% translate "Check in" %}</button></form>
     <form method="post" action="{% url 'cancel_lesson' lesson.pk %}" class="d-inline">{% csrf_token %}<input name="reason" placeholder="{% translate 'Reason' %}"><button class="btn btn-sm btn-outline-danger">{% translate "Cancel" %}</button></form>
-  </li>{% endif %}{% empty %}<li>—</li>{% endfor %}</ul>
+  </li>{% empty %}<li>{% translate "No upcoming lessons." %}</li>{% endfor %}</ul>
 {% if teacher.application_status != "RETIRED" %}
-{% translate "Retire from the platform?" as retire_confirm %}
-<form method="post" action="{% url 'retire' %}" onsubmit="return confirm('{{ retire_confirm|escapejs }}')">{% csrf_token %}
+<form method="post" action="{% url 'retire' %}" onsubmit="return confirm('{% translate "Retire from the platform?" %}')">{% csrf_token %}
   <button class="btn btn-danger">{% translate "Retire" %}</button></form>
 {% endif %}
 {% endblock %}

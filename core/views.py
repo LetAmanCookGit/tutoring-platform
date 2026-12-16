@@ -104,7 +104,10 @@ def post_announcement(request):
 # ---------------- Teacher ----------------
 @role_required(User.Role.TEACHER)
 def teacher_dashboard(request):
-    return render(request, "core/teacher_dashboard.html", {"teacher": request.user.teacher_profile})
+    teacher = request.user.teacher_profile
+    upcoming = (teacher.lessons.filter(status=Lesson.Status.SCHEDULED)
+                .select_related("student__user").order_by("start_time"))
+    return render(request, "core/teacher_dashboard.html", {"teacher": teacher, "upcoming": upcoming})
 
 
 @role_required(User.Role.TEACHER)
@@ -138,7 +141,10 @@ def cancel_lesson(request, lesson_id):
 # ---------------- Student ----------------
 @role_required(User.Role.STUDENT)
 def student_dashboard(request):
-    return render(request, "core/student_dashboard.html", {"student": request.user.student_profile})
+    student = request.user.student_profile
+    upcoming = (student.lessons.filter(status=Lesson.Status.SCHEDULED)
+                .select_related("teacher__user").order_by("start_time"))
+    return render(request, "core/student_dashboard.html", {"student": student, "upcoming": upcoming})
 
 
 @role_required(User.Role.STUDENT)
@@ -216,5 +222,3 @@ def save_language(request):
         request.user.preferred_language = language
         request.user.save(update_fields=["preferred_language"])
     return set_language(request)
-
-# Create your views here.

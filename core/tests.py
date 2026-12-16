@@ -196,3 +196,22 @@ class SC1_SavedLanguage(BaseData):
         self.client.force_login(self.student.user)
         response = self.client.get(reverse("student_dashboard"))
         self.assertEqual(response.headers["Content-Language"], "zh-hans")
+
+
+class SC7_Dashboards(BaseData):
+    """Both dashboards list scheduled lessons only, and say so when there are none."""
+
+    def test_dashboards_list_only_scheduled_lessons(self):
+        upcoming = self.lesson(60)
+        self.lesson(120, status=Lesson.Status.COMPLETED)
+        for username in ("ms_lee", "wang"):
+            with self.subTest(user=username):
+                self.client.force_login(User.objects.get(username=username))
+                response = self.client.get(reverse("dashboard"), follow=True)
+                self.assertEqual(list(response.context["upcoming"]), [upcoming])
+
+    def test_empty_message_when_no_scheduled_lessons(self):
+        self.lesson(60, status=Lesson.Status.COMPLETED)
+        self.client.force_login(User.objects.get(username="wang"))
+        response = self.client.get(reverse("dashboard"), follow=True)
+        self.assertContains(response, "No upcoming lessons.")

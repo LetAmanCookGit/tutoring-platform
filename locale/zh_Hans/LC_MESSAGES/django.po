@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 06:55+0000\n"
+"POT-Creation-Date: 2026-12-15 08:17+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -158,16 +158,16 @@ msgstr "上传资源"
 msgid "Post an announcement"
 msgstr "发布公告"
 
-#: core/views.py:118 templates/core/teacher_dashboard.html:5
+#: core/views.py:121 templates/core/teacher_dashboard.html:5
 msgid "Trial lesson application"
 msgstr "试听课申请"
 
-#: core/views.py:150
+#: core/views.py:156
 #, python-format
 msgid "Your level is %(level)s."
 msgstr "您的级别是%(level)s。"
 
-#: core/views.py:152
+#: core/views.py:158
 msgid "Diagnostic test"
 msgstr "诊断测试"
 
@@ -272,6 +272,12 @@ msgstr "即将开始的课程"
 #: templates/core/teacher_dashboard.html:9
 msgid "Check in"
 msgstr "签到"
+
+#: templates/core/student_dashboard.html:13
+#: templates/core/teacher_dashboard.html:11
+#| msgid "Upcoming lessons"
+msgid "No upcoming lessons."
+msgstr "暂无即将开始的课程。"
 
 #: templates/core/teacher_dashboard.html:3
 msgid "Teacher dashboard"
