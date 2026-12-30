@@ -424,42 +424,76 @@ class SC7_MeetingCodes(BaseData):
         self.assertEqual(self.codes_seen_by(user), [])
 
 
-class SC10_CommunicationBoards(BaseData):
-    """Two free chats: teachers with the admin, and students with the admin."""
+class SC10_CommunicationBoard(BaseData):
+    """Every teacher and student has a private chat with the admin, who has a sorted inbox."""
 
-    def send(self, user, name, body):
+    def send(self, user, member, body):
         self.client.force_login(user)
-        return self.client.post(reverse("board", args=[name]), {"body": body})
+        return self.client.post(reverse("board", args=[member.pk]), {"body": body})
 
-    def read(self, user, name, after=0):
+    def read(self, user, member, after=0):
         self.client.force_login(user)
-        reply = self.client.get(reverse("board_messages", args=[name]), {"after": after})
+        reply = self.client.get(reverse("board_messages", args=[member.pk]), {"after": after})
         return [m["body"] for m in reply.json()]
 
-    def test_teachers_and_students_each_chat_with_the_admin(self):
-        for name, user in (("teachers", self.teacher.user), ("students", self.student.user)):
-            self.send(user, name, "Code for Friday: 999-888")
-            self.send(self.admin, name, "Thank you")
-            for reader in (user, self.admin):
-                self.assertEqual(self.read(reader, name), ["Code for Friday: 999-888", "Thank you"])
+    def second_student(self):
+        user = User.objects.create_user("zhang", "z@example.com", "pw-123456", role=User.Role.STUDENT)
+        StudentProfile.objects.create(user=user)
+        return user
 
-    def test_nobody_can_read_or_write_on_the_other_board(self):
-        for name, user in (("students", self.teacher.user), ("teachers", self.student.user)):
-            self.assertEqual(self.send(user, name, "hello").status_code, 403)
-            self.assertEqual(self.client.get(reverse("board", args=[name])).status_code, 403)
-            self.assertEqual(self.client.get(reverse("board_messages", args=[name])).status_code, 403)
-        self.assertFalse(Message.objects.exists())
+    def test_teacher_and_student_can_each_chat_with_the_admin(self):
+        for user in (self.teacher.user, self.student.user):
+            self.send(user, user, "Hello")
+            self.send(self.admin, user, "Thank you")
+            for reader in (user, self.admin):
+                self.assertEqual(self.read(reader, user), ["Hello", "Thank you"])
+
+    def test_chat_is_private(self):
+        self.send(self.student.user, self.student.user, "private")
+        for other in (self.second_student(), self.teacher.user):
+            self.assertEqual(self.send(other, self.student.user, "hello").status_code, 403)
+            for name in ("board", "board_messages"):
+                self.assertEqual(self.client.get(reverse(name, args=[self.student.user.pk])).status_code, 403)
+            self.assertNotContains(self.client.get(reverse("board")), "private")
+        self.assertEqual(Message.objects.count(), 1)
 
     def test_blank_message_is_not_saved(self):
-        self.send(self.student.user, "students", "   ")
+        self.send(self.student.user, self.student.user, "   ")
         self.assertFalse(Message.objects.exists())
 
     def test_refresh_only_returns_newer_messages(self):
-        self.send(self.admin, "students", "first")
+        user = self.student.user
+        self.send(self.admin, user, "first")
         first = Message.objects.get()
-        self.send(self.admin, "students", "second")
-        self.assertEqual(self.read(self.student.user, "students", after=first.pk), ["second"])
+        self.send(self.admin, user, "second")
+        self.assertEqual(self.read(user, user, after=first.pk), ["second"])
 
-    def test_board_link_opens_the_users_own_board(self):
-        self.client.force_login(self.student.user)
-        self.assertRedirects(self.client.get(reverse("board")), reverse("board", args=["students"]))
+    def test_inbox_puts_people_waiting_for_a_reply_first(self):
+        wang, zhang = self.student.user, self.second_student()
+        self.send(wang, wang, "one")
+        self.send(wang, wang, "two")
+        self.send(zhang, zhang, "newer, but already read")
+        self.read(self.admin, zhang)
+        rows = [(u.username, u.unread, u.last_body) for u in services.chat_inbox("STUDENT")]
+        self.assertEqual(rows, [("wang", 2, "two"), ("zhang", 0, "newer, but already read")])
+
+    def test_unread_number_counts_people_and_clears_when_the_chat_is_opened(self):
+        wang, zhang = self.student.user, self.second_student()
+        for user in (wang, wang, zhang):
+            self.send(user, user, "hi")
+        self.assertEqual(services.unread_chats(self.admin), 2)     # two people, not three messages
+        self.read(wang, wang)                                      # reading your own message changes nothing
+        self.assertEqual(services.unread_chats(self.admin), 2)
+        self.read(self.admin, wang)
+        self.assertEqual(services.unread_chats(self.admin), 1)
+        self.send(self.admin, wang, "reply")
+        self.assertEqual(services.unread_chats(wang), 1)
+        self.read(wang, wang)
+        self.assertEqual(services.unread_chats(wang), 0)
+
+    def test_inbox_uses_one_query_whatever_the_number_of_people(self):
+        for i in range(30):
+            user = User.objects.create_user(f"s{i}", password="pw-123456", role=User.Role.STUDENT)
+            Message.objects.create(member=user, author=user, body="hi")
+        with self.assertNumQueries(1):
+            self.assertEqual(len(services.chat_inbox("STUDENT")), 31)

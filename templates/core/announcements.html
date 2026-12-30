@@ -1,16 +1,36 @@
 {% extends "base.html" %}{% load i18n %}
 {% block content %}
 <h1>{% translate "Communication board" %}</h1>
-{% if user.role == "ADMIN" %}
-<ul class="nav nav-tabs mb-3">
-  <li class="nav-item"><a class="nav-link {% if name == 'teachers' %}active{% endif %}" href="{% url 'board' name='teachers' %}">{% translate "Teachers" %}</a></li>
-  <li class="nav-item"><a class="nav-link {% if name == 'students' %}active{% endif %}" href="{% url 'board' name='students' %}">{% translate "Students" %}</a></li>
-</ul>
-{% endif %}
+{% if announcements %}
+<details class="mb-3" {% if user.role != "ADMIN" %}open{% endif %}><summary class="mb-2">{% translate "Announcements" %} ({{ announcements|length }})</summary>
 {% for a in announcements %}
   <div class="alert alert-warning py-2 mb-2"><strong>{{ a.title }}</strong> <span class="badge text-bg-secondary">{{ a.get_category_display }}</span>
     <div>{{ a.body|linebreaksbr }}</div><small>{{ a.author }} · {{ a.created_at }}</small></div>
-{% endfor %}
+{% endfor %}</details>
+{% endif %}
+<div class="row g-3">
+{% if user.role == "ADMIN" %}
+<div class="col-md-4">
+  <ul class="nav nav-tabs mb-2">
+    <li class="nav-item"><a class="nav-link {% if role == 'TEACHER' %}active{% endif %}" href="{% url 'board' %}?role=TEACHER">{% translate "Teachers" %}</a></li>
+    <li class="nav-item"><a class="nav-link {% if role == 'STUDENT' %}active{% endif %}" href="{% url 'board' %}?role=STUDENT">{% translate "Students" %}</a></li>
+  </ul>
+  <input id="search" type="search" class="form-control mb-2" placeholder="{% translate 'Search by name' %}" aria-label="{% translate 'Search by name' %}">
+  <div class="form-check mb-2"><input id="only-unread" type="checkbox" class="form-check-input"><label for="only-unread" class="form-check-label">{% translate "Only show unread" %}</label></div>
+  <div id="inbox" class="list-group overflow-auto" style="max-height: 50vh">
+    {% for person in inbox %}
+    <a href="{% url 'board' user_id=person.pk %}" data-unread="{{ person.unread }}" class="list-group-item list-group-item-action {% if person == member %}active{% endif %}">
+      <div class="d-flex justify-content-between gap-2"><span class="person text-truncate {% if person.unread %}fw-bold{% endif %}">{% firstof person.get_full_name person.username %}</span>
+        {% if person.unread %}<span class="badge text-bg-danger">{{ person.unread }}</span>{% endif %}</div>
+      {% if person.last_body %}<div class="small text-truncate">{{ person.last_body }}</div><div class="small opacity-75">{{ person.last_time }}</div>{% endif %}
+    </a>
+    {% empty %}<p class="text-muted">{% translate "Nobody here yet." %}</p>{% endfor %}
+  </div>
+</div>
+{% endif %}
+<div class="{% if user.role == 'ADMIN' %}col-md-8{% else %}col-12{% endif %}">
+{% if member %}
+<h2 class="h5">{% if user.role == "ADMIN" %}{% firstof member.get_full_name member.username %}{% else %}{% translate "Private chat with the admin" %}{% endif %}</h2>
 <div id="chat" class="border rounded p-3 mb-3 overflow-auto" style="height: 50vh" aria-live="polite">
   <p id="chat-empty" class="text-muted">{% translate "No messages yet." %}</p>
 </div>
@@ -20,8 +40,13 @@
   <button class="btn btn-primary text-nowrap">{% translate "Send" %}</button>
 </form>
 <p id="chat-error" class="text-danger mt-2" hidden>{% translate "The message was not sent. Check your connection and try again." %}</p>
+{% else %}<p class="text-muted">{% translate "Choose a person to open the chat. People waiting for a reply are at the top." %}</p>
+{% endif %}
+</div>
+</div>
 {% endblock %}
 {% block scripts %}
+{% if member %}
 <script>
   const chat = document.getElementById("chat"), form = document.getElementById("chat-form");
   const error = document.getElementById("chat-error");
@@ -44,7 +69,7 @@
 
   async function refresh() {
     try {
-      const reply = await fetch("{% url 'board_messages' name=name %}?after=" + last);
+      const reply = await fetch("{% url 'board_messages' user_id=member.pk %}?after=" + last);
       for (const m of await reply.json()) {
         if (m.id <= last) continue;               // already shown by an earlier refresh
         last = m.id;
@@ -67,6 +92,39 @@
   });
 
   refresh();
-  setInterval(refresh, 4000);                     // look for new messages every 4 seconds
+  // Look for new messages every 4 seconds, but only while the page is really being looked at,
+  // so that a chat left open in a background tab is not marked as read.
+  setInterval(function () { if (!document.hidden) refresh(); }, 4000);
 </script>
+{% endif %}
+{% if user.role == "ADMIN" %}
+<script>
+  const search = document.getElementById("search"), onlyUnread = document.getElementById("only-unread");
+
+  function filterInbox() {
+    const text = search.value.toLowerCase();
+    for (const row of document.querySelectorAll("#inbox a")) {
+      const name = row.querySelector(".person").textContent.toLowerCase();
+      row.hidden = !name.includes(text) || (onlyUnread.checked && row.dataset.unread === "0");
+    }
+  }
+
+  async function refreshInbox() {                 // reload the list and the Board number only
+    if (document.hidden) return;
+    try {
+      const page = new DOMParser().parseFromString(await (await fetch(location.href)).text(), "text/html");
+      for (const id of ["inbox", "board-link"]) {
+        const fresh = page.getElementById(id);
+        if (fresh) document.getElementById(id).innerHTML = fresh.innerHTML;
+      }
+      filterInbox();
+    } catch (e) { /* offline: try again next time */ }
+  }
+
+  search.addEventListener("input", filterInbox);
+  onlyUnread.addEventListener("change", filterInbox);
+  setInterval(refreshInbox, 10000);
+  {% if member %}setTimeout(refreshInbox, 1000);{% endif %}   // the open chat is now read
+</script>
+{% endif %}
 {% endblock %}

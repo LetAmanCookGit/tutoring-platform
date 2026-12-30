@@ -450,3 +450,21 @@ msgstr "输入消息"
 
 msgid "The message was not sent. Check your connection and try again."
 msgstr "消息未发送。请检查网络后重试。"
+
+msgid "Announcements"
+msgstr "公告"
+
+msgid "Search by name"
+msgstr "按姓名搜索"
+
+msgid "Only show unread"
+msgstr "只显示未读"
+
+msgid "Nobody here yet."
+msgstr "暂无用户。"
+
+msgid "Private chat with the admin"
+msgstr "与管理员的私人聊天"
+
+msgid "Choose a person to open the chat. People waiting for a reply are at the top."
+msgstr "选择一个人打开聊天。等待回复的人排在最前面。"

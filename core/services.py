@@ -3,11 +3,11 @@ from datetime import timedelta
 
 from django.core.mail import send_mail
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import Case, Count, F, Max, OuterRef, Q, Subquery, When
 from django.utils import timezone
 
 from .models import (AnswerOption, AttemptAnswer, Lesson, LessonCancellation,
-                     Notification, ProficiencyLevel, StudentProfile, TeacherProfile,
+                     Message, Notification, ProficiencyLevel, StudentProfile, TeacherProfile,
                      TrialReview, User)
 
 ABSENCE_LIMIT = timedelta(minutes=20)
@@ -92,6 +92,34 @@ def is_free(teacher, student, start, duration_minutes, ignore_lesson=None):
     # Two intervals overlap when each starts before the other ends; a lesson that ends exactly
     # when the new one starts (back to back) is allowed because the test is a strict ">".
     return not any(lesson_end(other) > start for other in nearby)
+
+
+# ---------- Communication board: private chats with the admin ----------
+def unread_from_member():
+    """A message the admin side has not read yet: unread and written by the member."""
+    return Q(chat__is_read=False, chat__author=F("pk"))
+
+
+def chat_inbox(role):
+    """The admin's inbox for one role: one row per person, unread chats first, then the most recent.
+
+    One query, however many people there are: the database counts the unread messages and
+    finds the last message of each chat."""
+    last = Message.objects.filter(member=OuterRef("pk")).order_by("-pk")
+    return (User.objects.filter(role=role, is_active=True)
+            .annotate(unread=Count("chat", filter=unread_from_member()),
+                      last_id=Max("chat__pk"),
+                      last_body=Subquery(last.values("body")[:1]),
+                      last_time=Subquery(last.values("created_at")[:1]))
+            .annotate(waiting=Case(When(unread__gt=0, then=1), default=0))
+            .order_by("-waiting", "-last_id", "username"))
+
+
+def unread_chats(user):
+    """The number on the Board link. Admin: how many people are waiting. Others: unread replies."""
+    if user.role == User.Role.ADMIN:
+        return User.objects.filter(unread_from_member()).distinct().count()
+    return user.chat.filter(is_read=False).exclude(author=user).count()
 
 
 # ---------- Task 6 / Task 2: retirement and cancellation ----------

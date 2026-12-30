@@ -103,7 +103,7 @@ def post_announcement(request):
         announcement = form.save(commit=False)
         announcement.author = request.user
         announcement.save()
-        return redirect("board", name="teachers")
+        return redirect("board")
     return render(request, "core/form.html", {"form": form, "title": _("Post an announcement")})
 
 
@@ -190,42 +190,49 @@ def resources(request):
     return render(request, "core/resources.html", {"resources": items})
 
 
-def allowed_board(user, name):
-    """Return the Message.Board value for a board in the URL, or refuse with 403.
-
-    Teachers may only use the teachers' board and students the students' board.
-    The admin takes part in both."""
-    own = {User.Role.TEACHER: ["teachers"], User.Role.STUDENT: ["students"],
-           User.Role.ADMIN: ["teachers", "students"]}
-    if name not in own[user.role]:
-        raise PermissionDenied
-    return Message.Board(name.upper())
+def chat_member(request, user_id):
+    """Whose private chat is this? Teachers and students only ever get their own; the admin
+    can open anybody's."""
+    if request.user.role != User.Role.ADMIN:
+        if user_id not in (None, request.user.pk):
+            raise PermissionDenied
+        return request.user
+    return get_object_or_404(User, pk=user_id, role__in=[User.Role.TEACHER, User.Role.STUDENT])
 
 
 @login_required
-def board(request, name=None):
-    """A communication board: a free chat between the admin and all teachers or all students."""
-    if name is None:
-        return redirect("board", name="students" if request.user.role == User.Role.STUDENT else "teachers")
-    current = allowed_board(request.user, name)
-    if request.method == "POST":
-        form = MessageForm(request.POST, instance=Message(board=current, author=request.user))
+def board(request, user_id=None):
+    """The communication board: a private chat with the admin. The admin also gets an inbox."""
+    is_admin = request.user.role == User.Role.ADMIN
+    member = None if is_admin and user_id is None else chat_member(request, user_id)
+    if request.method == "POST" and member:
+        form = MessageForm(request.POST, instance=Message(member=member, author=request.user))
         if form.is_valid():
             form.save()
-        return redirect("board", name=name)
-    # The admin's announcements for teachers stay above the teachers' chat
-    announcements = Announcement.objects.select_related("author") if name == "teachers" else []
-    return render(request, "core/announcements.html",
-                  {"name": name, "board": current, "announcements": announcements})
+        return redirect("board", user_id=member.pk)
+    context = {"member": member}
+    role = member.role if member else request.GET.get("role", User.Role.TEACHER)
+    if is_admin:
+        role = role if role == User.Role.STUDENT else User.Role.TEACHER
+        context.update(role=role, inbox=services.chat_inbox(role))
+    if role == User.Role.TEACHER:
+        context["announcements"] = Announcement.objects.select_related("author")
+    return render(request, "core/announcements.html", context)
 
 
 @login_required
-def board_messages(request, name):
-    """JSON for the chat: only messages newer than ?after=<id>, so each refresh stays small."""
+def board_messages(request, user_id):
+    """JSON for one chat: only messages newer than ?after=<id>, so each refresh stays small."""
+    member = chat_member(request, user_id)
     after = request.GET.get("after", "0")
-    newest = (Message.objects.filter(board=allowed_board(request.user, name),
-                                     pk__gt=int(after) if after.isdecimal() else 0)
-              .select_related("author").order_by("-pk")[:100])
+    newest = list(Message.objects.filter(member=member, pk__gt=int(after) if after.isdecimal() else 0)
+                  .select_related("author").order_by("-pk")[:100])
+    # Opening the chat marks the other side's messages as read (one query)
+    received = Message.objects.filter(member=member, is_read=False)
+    if request.user == member:
+        received.exclude(author=member).update(is_read=True)
+    else:
+        received.filter(author=member).update(is_read=True)
     return JsonResponse([{
         "id": m.pk,
         "author": str(m.author),

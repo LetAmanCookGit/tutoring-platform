@@ -281,16 +281,13 @@ class Announcement(models.Model):
 
 
 class Message(models.Model):
-    """One chat message. There are two boards: teachers with the admin, students with the admin."""
+    """One message in a private chat between one teacher or student (the member) and the admin."""
 
-    class Board(models.TextChoices):
-        TEACHERS = "TEACHERS", _("Teachers")
-        STUDENTS = "STUDENTS", _("Students")
-
-    board = models.CharField(max_length=10, choices=Board.choices)
+    member = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="chat")
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="messages_sent")
     body = models.TextField(max_length=2000)
     created_at = models.DateTimeField(auto_now_add=True)
+    is_read = models.BooleanField(default=False)  # True once the other side has opened the chat
 
     class Meta:
         ordering = ["pk"]
