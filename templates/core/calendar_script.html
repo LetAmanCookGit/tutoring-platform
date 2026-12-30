@@ -1,0 +1,106 @@
+{% load i18n %}{% get_current_language as LANGUAGE_CODE %}
+<script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.15/locales-all.global.min.js"></script>
+<script>
+  document.addEventListener("DOMContentLoaded", function () {
+    const box = document.getElementById("lesson"), small = document.getElementById("mini-calendar");
+    const language = "{% if LANGUAGE_CODE == 'zh-hans' %}zh-cn{% else %}en{% endif %}";
+    const phone = innerWidth < 768, full = {{ full|yesno:"true,false" }};   // full = the Calendar page
+
+    // The user's own clock, which keeps running while the page is open
+    const opened = Date.now(), clock = Date.parse("{{ now }}Z");
+    const now = () => new Date(clock + Date.now() - opened);
+
+    // FullCalendar's own headings change with the language, so the dates are written here: dd-MM-yyyy
+    function dmy(d) {                              // FullCalendar counts months from 0
+      return [d.day, d.month + 1, d.year].map(n => String(n).padStart(2, "0")).join("-");
+    }
+    const range = info => [...new Set([dmy(info.start), dmy(info.end)])].join(" – ");    // one date for one day
+    const weekday = new Intl.DateTimeFormat(language, {weekday: "short", timeZone: "UTC"});
+
+    function dayHeading(info) {                    // a small weekday above a large number
+      const name = document.createElement("span"), number = document.createElement("span");
+      name.className = "day-name";
+      name.textContent = weekday.format(info.date);
+      number.className = "day-number";
+      number.textContent = info.date.getUTCDate();
+      return {domNodes: [name, number]};
+    }
+    const hours = {titleFormat: range, dayHeaderContent: dayHeading};
+    const shared = {
+      // The server has already converted every time to the user's zone. "UTC" tells FullCalendar
+      // to show those times unchanged instead of using the computer's own zone.
+      timeZone: "UTC", now: now, locale: language, height: "auto",
+      // Only the number: in Chinese FullCalendar writes 30日, which does not fit in the small month
+      dayCellContent: info => info.view.type === "dayGridMonth" ? String(info.date.getUTCDate()) : ""
+    };
+
+    const calendar = new FullCalendar.Calendar(document.getElementById("calendar"), {
+      ...shared,
+      // Seven columns do not fit on a phone: the Calendar page starts with one day, the dashboard with a list
+      initialView: phone ? (full ? "timeGridDay" : "listMonth") : "dayGridMonth",
+      headerToolbar: full ? {left: "today prev,next title", right: "dayGridMonth,timeGridWeek,timeGridDay"}
+                          : {left: "title", right: "prev,next"},
+      buttonText: {today: "{% translate 'Today' %}", month: "{% translate 'Month' %}", week: "{% translate 'Week' %}", day: "{% translate 'Day' %}"},
+      views: {dayGridMonth: {titleFormat: {month: "long", year: "numeric"}}, timeGridWeek: hours, timeGridDay: hours,
+              listMonth: {listDayFormat: info => weekday.format(info.date.marker) + " " + dmy(info.date), listDaySideFormat: false}},
+      // The hours scroll: they start at 7 am, but a lesson at night can still be found
+      scrollTime: "07:00:00", allDaySlot: false, nowIndicator: true, displayEventEnd: false,
+      eventDisplay: "block", dayMaxEvents: 3, navLinks: full,
+      eventShortHeight: 20,                        // the name goes under the time, so it is not cut off
+      // 12-hour clock; "meridiem" adds am/pm, so 1:00 at night and in the afternoon look different
+      eventTimeFormat: {hour: "numeric", minute: "2-digit", hour12: true, meridiem: "short"},
+      slotLabelFormat: {hour: "numeric", hour12: true, meridiem: "short"},
+      events: "{% url 'calendar_events' %}",
+      datesSet: function (info) {                  // the month shows all its weeks; the hours scroll
+        const height = info.view.type.startsWith("timeGrid") ? 780 : "auto";
+        if (calendar.getOption("height") === height) return;
+        calendar.setOption("height", height);
+        if (height !== "auto") setTimeout(() => calendar.scrollToTime("07:00:00"));
+      },
+      eventClassNames: info => ["lesson-" + info.event.extendedProps.colour],
+      {% if user.role == "ADMIN" %}
+      dateClick: function (info) {                 // an empty time slot: schedule a lesson there
+        if (info.view.type === "dayGridMonth") return calendar.changeView("timeGridDay", info.date);
+        if (info.date > now()) location = "{% url 'schedule_lesson' %}?start_time=" + info.date.toISOString().slice(0, 16);
+      },
+      {% endif %}
+      eventClick: function (info) {
+        const details = info.event.extendedProps;
+        // textContent (not innerHTML) so text typed by a user can never run as code
+        for (const field of box.querySelectorAll("[data-field]")) {
+          field.textContent = details[field.dataset.field] || "—";
+        }
+        for (const tag of box.querySelectorAll("[data-present]")) tag.hidden = !details[tag.dataset.present];
+        document.getElementById("lesson-dot").className = "lesson-dot lesson-" + details.colour + " " + info.event.classNames.join(" ");
+        // null means this user may not see the code (the admin, for a regular lesson)
+        document.getElementById("lesson-code").hidden = details.code === null;
+        const link = document.getElementById("lesson-link");
+        link.hidden = !details.link;
+        link.querySelector("a").href = details.link || "#";
+        // The server only sends these two addresses to the admin
+        const review = document.getElementById("lesson-review"), remove = document.getElementById("lesson-delete");
+        review.hidden = !details.review;
+        review.href = details.review || "#";
+        remove.hidden = !details.delete;
+        remove.action = details.delete || "";
+        box.showModal();
+      }
+    });
+    calendar.render();
+    document.getElementById("lesson-close").addEventListener("click", () => box.close());
+    box.addEventListener("click", event => { if (event.target === box) box.close(); });   // outside the card
+
+    if (small) {                                   // the small month beside the calendar: click a day to go there
+      const mini = new FullCalendar.Calendar(small, {
+        ...shared, initialView: "dayGridMonth", fixedWeekCount: false,
+        headerToolbar: {left: "title", right: "prev,next"}, titleFormat: {month: "long", year: "numeric"},
+        dayHeaderFormat: {weekday: "narrow"},
+        dateClick: info => calendar.gotoDate(info.date)
+      });
+      mini.render();
+    }
+    // Show other people's check-ins (green) without reloading the page
+    setInterval(function () { if (!document.hidden) calendar.refetchEvents(); }, 30000);
+  });
+</script>

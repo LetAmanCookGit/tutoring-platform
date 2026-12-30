@@ -1,0 +1,9 @@
+{% extends "base.html" %}{% load i18n tz zones %}
+{% block content %}{% get_current_timezone as TIME_ZONE %}
+<div class="zone-hero"><p>{% translate "Your time zone" %}</p><div class="zone-clock">{{ user.time_zone|clock_in }}</div><h1>{{ TIME_ZONE|zone_label }}</h1></div>
+<section class="panel medium"><h2 class="mb-2">{% translate "Change your time zone" %}</h2>
+<p class="text-muted mb-4">{% translate "All lesson times are shown on this clock." %}</p>
+<form method="post" class="fields">{% csrf_token %}{{ form.as_div }}
+  <button class="btn btn-primary btn-lg w-100">{% translate "Save" %}</button></form></section>
+{% endblock %}
+{% block scripts %}{% include "core/time_zone_search.html" %}{% endblock %}

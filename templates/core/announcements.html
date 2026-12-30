@@ -1,49 +1,51 @@
-{% extends "base.html" %}{% load i18n %}
+{% extends "base.html" %}{% load i18n zones %}
 {% block content %}
-<h1>{% translate "Communication board" %}</h1>
+<div class="page-head"><h1>{% translate "Communication board" %}</h1></div>
 {% if announcements %}
 <details class="mb-3" {% if user.role != "ADMIN" %}open{% endif %}><summary class="mb-2">{% translate "Announcements" %} ({{ announcements|length }})</summary>
 {% for a in announcements %}
   <div class="alert alert-warning py-2 mb-2"><strong>{{ a.title }}</strong> <span class="badge text-bg-secondary">{{ a.get_category_display }}</span>
-    <div>{{ a.body|linebreaksbr }}</div><small>{{ a.author }} · {{ a.created_at }}</small></div>
+    <div>{{ a.body|linebreaksbr }}</div><small>{{ a.author.display_name }} · {{ a.created_at }}</small></div>
 {% endfor %}</details>
 {% endif %}
-<div class="row g-3">
+<section class="panel messenger {% if user.role != 'ADMIN' %}one-chat{% elif member %}chat-open{% endif %}">
 {% if user.role == "ADMIN" %}
-<div class="col-md-4">
-  <ul class="nav nav-tabs mb-2">
-    <li class="nav-item"><a class="nav-link {% if role == 'TEACHER' %}active{% endif %}" href="{% url 'board' %}?role=TEACHER">{% translate "Teachers" %}</a></li>
-    <li class="nav-item"><a class="nav-link {% if role == 'STUDENT' %}active{% endif %}" href="{% url 'board' %}?role=STUDENT">{% translate "Students" %}</a></li>
-  </ul>
-  <input id="search" type="search" class="form-control mb-2" placeholder="{% translate 'Search by name' %}" aria-label="{% translate 'Search by name' %}">
-  <div class="form-check mb-2"><input id="only-unread" type="checkbox" class="form-check-input"><label for="only-unread" class="form-check-label">{% translate "Only show unread" %}</label></div>
-  <div id="inbox" class="list-group overflow-auto" style="max-height: 50vh">
+<aside class="people">
+  <div class="segments"><a class="{% if role == 'TEACHER' %}active{% endif %}" href="{% url 'board' %}?role=TEACHER">{% translate "Teachers" %}</a><a class="{% if role == 'STUDENT' %}active{% endif %}" href="{% url 'board' %}?role=STUDENT">{% translate "Students" %}</a></div>
+  <div class="search-box"><i class="bi bi-search" aria-hidden="true"></i><input id="search" type="search" placeholder="{% translate 'Search by name' %}" aria-label="{% translate 'Search by name' %}"></div>
+  <label class="only-unread form-check form-switch"><input id="only-unread" type="checkbox" class="form-check-input"> {% translate "Only show unread" %}</label>
+  <div id="inbox">
     {% for person in inbox %}
-    <a href="{% url 'board' user_id=person.pk %}" data-unread="{{ person.unread }}" class="list-group-item list-group-item-action {% if person == member %}active{% endif %}">
-      <div class="d-flex justify-content-between gap-2"><span class="person text-truncate {% if person.unread %}fw-bold{% endif %}">{% firstof person.get_full_name person.username %}</span>
-        {% if person.unread %}<span class="badge text-bg-danger">{{ person.unread }}</span>{% endif %}</div>
-      {% if person.last_body %}<div class="small text-truncate">{{ person.last_body }}</div><div class="small opacity-75">{{ person.last_time }}</div>{% endif %}
+    <a href="{% url 'board' user_id=person.pk %}" data-unread="{{ person.unread }}" class="person-row {% if person == member %}active{% endif %} {% if person.unread %}unread{% endif %}">
+      <span class="avatar avatar-{{ person.avatar_colour }}" aria-hidden="true">{{ person.initials }}</span>
+      <span class="person-text"><span class="person">{{ person.display_name }}</span>
+        {% if person.last_body %}<span class="preview">{{ person.last_body }}</span><span class="when">{{ person.last_time }}</span>{% endif %}</span>
+      {% if person.unread %}<span class="badge rounded-pill text-bg-danger">{{ person.unread }}</span>{% endif %}
     </a>
-    {% empty %}<p class="text-muted">{% translate "Nobody here yet." %}</p>{% endfor %}
+    {% empty %}<p class="empty">{% translate "Nobody here yet." %}</p>{% endfor %}
   </div>
-</div>
+</aside>
 {% endif %}
-<div class="{% if user.role == 'ADMIN' %}col-md-8{% else %}col-12{% endif %}">
+<div class="conversation">
 {% if member %}
-<h2 class="h5">{% if user.role == "ADMIN" %}{% firstof member.get_full_name member.username %}{% else %}{% translate "Private chat with the admin" %}{% endif %}</h2>
-<div id="chat" class="border rounded p-3 mb-3 overflow-auto" style="height: 50vh" aria-live="polite">
-  <p id="chat-empty" class="text-muted">{% translate "No messages yet." %}</p>
+<header class="chat-head">{% if user.role == "ADMIN" %}<a class="icon-button back" href="{% url 'board' %}?role={{ role }}" aria-label="{% translate 'Back' %}"><i class="bi bi-arrow-left" aria-hidden="true"></i></a>
+  <span class="avatar avatar-{{ member.avatar_colour }}" aria-hidden="true">{{ member.initials }}</span><div><h2>{{ member.display_name }}</h2>
+    <small class="text-muted">{{ member.get_role_display }} · {{ member.time_zone|zone_label }} · {{ member.time_zone|clock_in }}</small></div>
+  {% else %}<span class="avatar avatar-0" aria-hidden="true"><i class="bi bi-headset"></i></span><div><h2>{% translate "Private chat with the admin" %}</h2>
+    <small class="text-muted">{% translate "Only you and the admin can read this chat." %}</small></div>{% endif %}</header>
+<div id="chat" class="chat" aria-live="polite" tabindex="0" aria-label="{% translate 'Messages' %}">
+  <p id="chat-empty" class="empty"><i class="bi bi-chat-heart" aria-hidden="true"></i>{% translate "No messages yet." %}</p>
 </div>
-<form id="chat-form" method="post" class="d-flex gap-2">{% csrf_token %}
-  <input name="body" class="form-control" maxlength="2000" required autocomplete="off" autofocus
+<p id="chat-error" class="errorlist mx-3" role="alert" hidden>{% translate "The message was not sent. Check your connection and try again." %}</p>
+<form id="chat-form" method="post" class="composer">{% csrf_token %}
+  <input name="body" maxlength="2000" required autocomplete="off" autofocus
          placeholder="{% translate 'Write a message' %}" aria-label="{% translate 'Write a message' %}">
-  <button class="btn btn-primary text-nowrap">{% translate "Send" %}</button>
+  <button class="send" aria-label="{% translate 'Send' %}" title="{% translate 'Send' %}"><i class="bi bi-send-fill" aria-hidden="true"></i></button>
 </form>
-<p id="chat-error" class="text-danger mt-2" hidden>{% translate "The message was not sent. Check your connection and try again." %}</p>
-{% else %}<p class="text-muted">{% translate "Choose a person to open the chat. People waiting for a reply are at the top." %}</p>
+{% else %}<p class="empty m-auto"><i class="bi bi-chat-dots" aria-hidden="true"></i>{% translate "Choose a person to open the chat. People waiting for a reply are at the top." %}</p>
 {% endif %}
 </div>
-</div>
+</section>
 {% endblock %}
 {% block scripts %}
 {% if member %}
@@ -52,19 +54,27 @@
   const error = document.getElementById("chat-error");
   let last = 0;                                   // id of the newest message on the screen
 
+  let lastDay = "", lastMine = null;
+
   function show(m) {
-    const row = document.createElement("div");
-    row.className = "d-flex mb-2 " + (m.mine ? "justify-content-end" : "");
-    const bubble = document.createElement("div");
-    bubble.className = "rounded px-3 py-2 text-break " + (m.mine ? "bg-primary-subtle" : "bg-body-secondary");
-    bubble.style.maxWidth = "75%";
-    const head = document.createElement("small"), body = document.createElement("div");
-    head.className = "text-muted";
-    head.textContent = m.author + " · " + m.time;  // textContent: a message can never run as code
-    body.textContent = m.body;
-    bubble.append(head, body);
-    row.append(bubble);
+    if (m.day !== lastDay) {                      // a new day gets its date in the middle
+      const day = document.createElement("div");
+      day.className = "chat-day";
+      day.textContent = m.day;
+      chat.append(day);
+      lastMine = null;
+    }
+    const row = document.createElement("div"), bubble = document.createElement("div"), time = document.createElement("small");
+    // Messages from the same person that follow each other stand closer together
+    row.className = "message " + (m.mine ? "mine" : "theirs") + (m.mine === lastMine ? " follows" : "");
+    bubble.className = "bubble";
+    bubble.textContent = m.body;                  // textContent: a message can never run as code
+    time.textContent = (m.mine ? "" : m.author + " · ") + m.clock;
+    time.title = m.time;
+    row.append(bubble, time);
     chat.append(row);
+    lastDay = m.day;
+    lastMine = m.mine;
   }
 
   async function refresh() {

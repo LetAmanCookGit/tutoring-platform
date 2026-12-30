@@ -1,10 +1,11 @@
 {% extends "base.html" %}{% load i18n %}
 {% block content %}
-<h1>{{ title }}</h1>
-<form method="post" {% if multipart %}enctype="multipart/form-data"{% endif %}>{% csrf_token %}
-  {{ form.as_p }}
-  <button class="btn btn-primary">{% translate "Save" %}</button>
-</form>
+<section class="panel narrow"><h1 class="mb-4">{{ title }}</h1>
+<form method="post" class="fields" {% if confirm %}data-confirm="{{ confirm }}"{% endif %} {% if multipart %}enctype="multipart/form-data"{% endif %}>{% csrf_token %}
+  {{ form.as_div }}
+  <div class="d-flex gap-2"><button class="btn btn-primary">{% translate "Save" %}</button>
+    <a class="btn btn-light" href="{% url 'dashboard' %}">{% translate "Cancel" %}</a></div>
+</form></section>
 {% endblock %}
 {% block scripts %}{% if form.start_time %}{% get_current_language as LANGUAGE_CODE %}
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
@@ -16,8 +17,8 @@
   if (window.flatpickr) {
     const field = document.getElementById("id_start_time");
     const picker = flatpickr(field, {
-      enableTime: true, time_24hr: true, disableMobile: true,
-      altInput: true, altFormat: "d-m-Y H:i",     // what the admin sees
+      enableTime: true, time_24hr: false, disableMobile: true,
+      altInput: true, altFormat: "d-m-Y h:i K",    // what the admin sees
       dateFormat: "Y-m-d\\TH:i",                  // what is sent to the server, as before
       locale: "{% if LANGUAGE_CODE == 'zh-hans' %}zh{% else %}default{% endif %}"
     });

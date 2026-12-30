@@ -1,19 +1,43 @@
-{% extends "base.html" %}{% load i18n %}
-{% block content %}
-<h1>{% translate "Teacher dashboard" %}</h1>
-<p>{% translate "Application status" %}: <strong>{{ teacher.get_application_status_display }}</strong></p>
-<p><a href="{% url 'teacher_application' %}">{% translate "Trial lesson application" %}</a></p>
-<h2>{% translate "Upcoming lessons" %}</h2>
-<ul>{% for lesson in upcoming %}
-  <li>{{ lesson.start_time }} – {{ lesson.get_lesson_type_display }} – {{ lesson.student }}
-    <form method="post" action="{% url 'check_in' lesson.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-success">{% translate "Check in" %}</button></form>
-    <form method="post" action="{% url 'cancel_lesson' lesson.pk %}" class="d-inline">{% csrf_token %}<input name="reason" placeholder="{% translate 'Reason' %}"><button class="btn btn-sm btn-outline-danger">{% translate "Cancel" %}</button></form>
-  </li>{% empty %}<li>{% translate "No upcoming lessons." %}</li>{% endfor %}</ul>
-{% if teacher.application_status != "RETIRED" %}
-{% if request.session.undo_stack %}
-<form method="post" action="{% url 'undo_cancellation' %}" class="mb-3">{% csrf_token %}<button class="btn btn-sm btn-outline-secondary">{% translate "Undo last cancellation" %}</button></form>
-{% endif %}
-<form method="post" action="{% url 'retire' %}" onsubmit="return confirm('{% translate "Retire from the platform?" %}')">{% csrf_token %}
-  <button class="btn btn-danger">{% translate "Retire" %}</button></form>
-{% endif %}
+{% extends "base.html" %}{% load i18n tz zones %}
+{% block content %}{% get_current_timezone as TIME_ZONE %}
+<div class="page-head"><div><h1>{% translate "Teacher dashboard" %}</h1><p>{% blocktranslate with name=user.display_name %}Welcome back, {{ name }}.{% endblocktranslate %}</p></div>
+  <span class="tag tag-lg tag-{% if teacher.application_status == 'ACCEPTED' %}green{% elif teacher.application_status == 'PENDING' %}amber{% elif teacher.application_status == 'REJECTED' %}red{% else %}grey{% endif %}">{% translate "Application status" %}: {{ teacher.get_application_status_display }}</span></div>
+{% include "core/shortcuts.html" %}
+{% include "core/next_lesson.html" with lesson=upcoming.0 person=upcoming.0.student.user %}
+<div class="row g-4">
+  <div class="col-lg-7"><section class="panel h-100"><div class="panel-head"><div class="panel-title"><span class="round-icon" aria-hidden="true"><i class="bi bi-calendar-week"></i></span><div><h2>{% translate "Upcoming lessons" %}</h2><p>{{ TIME_ZONE|zone_label }}</p></div></div></div>
+    <ul class="rows">{% for lesson in upcoming %}<li class="lesson-item">{% include "core/date_tile.html" %}
+      <div class="flex-grow-1"><strong>{{ lesson.start_time }}</strong><div>{{ lesson.student.user.display_name }}</div><div class="small text-muted">{{ lesson.get_lesson_type_display }} · {% blocktranslate with minutes=lesson.duration_minutes %}{{ minutes }} minutes{% endblocktranslate %}</div></div>
+      <div class="lesson-actions">{% include "core/check_in.html" %}
+        <form method="post" action="{% url 'cancel_lesson' lesson.pk %}" data-confirm="{% translate 'Are you sure you want to cancel this lesson? The admin will be alerted and the student will get an email.' %}">{% csrf_token %}<input type="hidden" name="reason"><button class="btn btn-sm btn-outline-danger">{% translate "Cancel" %}</button></form></div></li>
+    {% empty %}<li class="empty d-block"><i class="bi bi-calendar-x" aria-hidden="true"></i>{% translate "No upcoming lessons." %}</li>{% endfor %}</ul>
+    {% if teacher.application_status != "RETIRED" and request.session.undo_stack %}
+    <form method="post" action="{% url 'undo_cancellation' %}" class="mt-3">{% csrf_token %}<button class="btn btn-sm btn-light"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i> {% translate "Undo last cancellation" %}</button></form>{% endif %}
+  </section></div>
+  <div class="col-lg-5"><section class="panel h-100 profile" id="profile">
+    <div class="profile-banner"></div>
+    <div class="profile-top"><span class="avatar avatar-{{ user.avatar_colour }}" aria-hidden="true">{{ user.initials }}</span>
+      {% if not form %}<a class="btn btn-light btn-sm" href="{% url 'teacher_application' %}#profile"><i class="bi bi-pencil" aria-hidden="true"></i> {% translate "Edit" %}</a>{% endif %}</div>
+    <h2 class="profile-name">{{ user.display_name }}</h2>
+    <p class="text-muted">{% translate "Your teaching profile, used to match you with students" %}</p>
+    {% if form %}<form method="post" action="{% url 'teacher_application' %}#profile" class="fields">{% csrf_token %}{{ form.non_field_errors }}
+      <div>{{ form.bio.label_tag }}{{ form.bio }}{{ form.bio.errors }}</div>
+      <fieldset><legend>{{ form.preferred_levels.label }}</legend>{{ form.preferred_levels.errors }}
+        <div class="level-picker">{% for box in form.preferred_levels %}<label class="level-choice">{{ box.tag }}<span><i class="bi bi-check-lg" aria-hidden="true"></i> {{ box.choice_label }}</span></label>{% endfor %}</div></fieldset>
+      <div class="d-flex gap-2"><button class="btn btn-primary flex-grow-1">{% translate "Save" %}</button>{% if levels %}<a class="btn btn-light" href="{% url 'teacher_dashboard' %}#profile">{% translate "Cancel" %}</a>{% endif %}</div></form>
+    {% else %}<div class="eyebrow">{% translate "Bio" %}</div>
+      <blockquote class="bio">{% if teacher.bio %}{{ teacher.bio|linebreaksbr }}{% else %}<span class="text-muted">{% translate "No bio yet." %}</span>{% endif %}</blockquote>
+      <div class="eyebrow">{% translate "Student levels you prefer to teach" %}</div>
+      <div class="d-flex flex-wrap gap-2">{% for level in levels %}<span class="tag tag-lg"><i class="bi bi-check-lg" aria-hidden="true"></i> {{ level }}</span>{% endfor %}</div>{% endif %}
+  </section></div>
+  <div class="col-lg-7"><section class="panel h-100"><div class="panel-head"><div class="panel-title"><span class="round-icon" aria-hidden="true"><i class="bi bi-chat-dots"></i></span><div><h2>{% translate "Private chat with the admin" %}</h2></div></div><a href="{% url 'board' %}">{% translate "Open the chat" %} →</a></div>
+    <ul class="rows">{% for m in chat %}<li><span class="avatar avatar-{{ m.author.avatar_colour }}" aria-hidden="true">{{ m.author.initials }}</span><div class="flex-grow-1 text-truncate"><strong>{{ m.author.display_name }}</strong><div class="text-truncate">{{ m.body }}</div><small class="text-muted">{{ m.created_at }}</small></div></li>
+    {% empty %}<li class="empty d-block"><i class="bi bi-chat-heart" aria-hidden="true"></i>{% translate "No messages yet." %}</li>{% endfor %}</ul></section></div>
+  <div class="col-lg-5"><section class="panel h-100"><div class="panel-head"><div class="panel-title"><span class="round-icon" aria-hidden="true"><i class="bi bi-gear"></i></span><div><h2>{% translate "Account" %}</h2><p>{{ user.display_name }}</p></div></div></div>
+    <p>{% translate "Time zone" %}: <strong>{{ TIME_ZONE|zone_label }}</strong> · <a href="{% url 'change_time_zone' %}">{% translate "Change" %}</a></p>
+    {% if teacher.application_status != "RETIRED" %}
+    <form method="post" action="{% url 'retire' %}" data-confirm="{% translate 'Are you sure you want to retire from the platform? All your future lessons will be cancelled.' %}">{% csrf_token %}
+      <button class="btn btn-outline-danger w-100">{% translate "Retire" %}</button></form>
+    <p class="small text-muted mt-2 mb-0">{% translate "Retiring cancels all your future lessons." %}</p>{% endif %}</section></div>
+</div>
 {% endblock %}

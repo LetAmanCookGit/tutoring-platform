@@ -1,9 +1,23 @@
 {% extends "base.html" %}{% load i18n %}
 {% block content %}
-<h1>{% translate "Resources" %}</h1>
-<ul>{% for r in resources %}
-  <li><strong>{{ r.title }}</strong> ({{ r.level }}) –
-    {% if r.file %}<a href="{{ r.file.url }}">{% translate "Download" %}</a>{% endif %}
-    {% if r.url %}<a href="{{ r.url }}">{% translate "Open link" %}</a>{% endif %}</li>
-{% empty %}<li>{% translate "No resources yet." %}</li>{% endfor %}</ul>
+<div class="page-head"><h1>{% translate "Resources" %}</h1>
+  {% if user.role == "ADMIN" %}<a class="btn btn-primary btn-lg" href="{% url 'upload_resource' %}"><i class="bi bi-cloud-arrow-up" aria-hidden="true"></i> {% translate "Upload a resource" %}</a>{% endif %}</div>
+{% if resources %}
+{% if user.role != "STUDENT" %}<div class="chips" role="group" aria-label="{% translate 'Level' %}"><button type="button" class="chip" data-level="" aria-pressed="true">{% translate "All" %}</button>
+  {% for level in levels %}<button type="button" class="chip" data-level="{{ level.pk }}" aria-pressed="false">{{ level }}</button>{% endfor %}</div>{% endif %}
+<ul class="gallery">{% for r in resources %}
+  <li class="resource" data-level="{{ r.level_id }}"><a href="{{ r.address }}" target="_blank" rel="noopener">{% include "core/thumbnail.html" %}
+      <span class="resource-text"><strong>{{ r.title }}</strong>{% if r.description %}<span class="text-muted">{{ r.description|truncatechars:90 }}</span>{% endif %}</span></a>
+    <div class="resource-foot"><span class="tag">{{ r.level }}</span>
+      <span class="d-flex gap-1">{% if r.file %}<a class="icon-button" href="{{ r.file.url }}" download aria-label="{% translate 'Download' %}: {{ r.title }}" title="{% translate 'Download' %}"><i class="bi bi-download" aria-hidden="true"></i></a>{% endif %}
+      {% if r.file and r.url %}<a class="icon-button" href="{{ r.url }}" target="_blank" rel="noopener" aria-label="{% translate 'Open link' %}: {{ r.title }}" title="{% translate 'Open link' %}"><i class="bi bi-box-arrow-up-right" aria-hidden="true"></i></a>{% endif %}
+      {% if user.role == "ADMIN" %}<form method="post" action="{% url 'delete_resource' r.pk %}" data-confirm="{% blocktranslate with title=r.title %}Are you sure you want to delete “{{ title }}”? This cannot be undone.{% endblocktranslate %}">{% csrf_token %}<button class="icon-button danger" aria-label="{% translate 'Delete' %}: {{ r.title }}" title="{% translate 'Delete' %}"><i class="bi bi-trash3" aria-hidden="true"></i></button></form>{% endif %}</span></div></li>
+{% endfor %}</ul>
+{% else %}<section class="panel"><p class="empty"><i class="bi bi-collection" aria-hidden="true"></i>{% translate "No resources yet." %}</p></section>{% endif %}
 {% endblock %}
+{% block scripts %}<script>
+  for (const chip of document.querySelectorAll(".chip")) chip.addEventListener("click", function () {
+    for (const other of document.querySelectorAll(".chip")) other.setAttribute("aria-pressed", other === chip);
+    for (const card of document.querySelectorAll(".resource")) card.hidden = chip.dataset.level && card.dataset.level !== chip.dataset.level;
+  });
+</script>{% include "core/pdf_thumbnails.html" %}{% endblock %}

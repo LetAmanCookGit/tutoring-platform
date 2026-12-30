@@ -1,0 +1,8 @@
+{% load i18n %}{# The picture of one resource. If a picture cannot load, the coloured tile behind it stays #}
+<span class="thumb thumb-{{ r.thumbnail_kind }}">
+  <span class="thumb-icon" aria-hidden="true"><i class="bi bi-{% if r.thumbnail_kind == 'image' %}image{% elif r.thumbnail_kind == 'pdf' %}file-earmark-pdf{% elif r.thumbnail_kind == 'video' or r.thumbnail_kind == 'youtube' %}play-circle{% elif r.thumbnail_kind == 'audio' %}music-note-beamed{% elif r.thumbnail_kind == 'slides' %}easel{% elif r.thumbnail_kind == 'sheet' %}table{% elif r.thumbnail_kind == 'text' %}file-earmark-text{% elif r.thumbnail_kind == 'link' %}globe2{% else %}file-earmark{% endif %}"></i>{% if r.thumbnail_kind == "link" %}<small>{{ r.site }}</small>{% endif %}</span>
+  {% if r.thumbnail_kind == "image" %}<img src="{{ r.file.url }}" alt="" loading="lazy" onerror="this.remove()">
+  {% elif r.thumbnail_kind == "youtube" %}<img src="https://i.ytimg.com/vi/{{ r.youtube_id }}/hqdefault.jpg" alt="" loading="lazy" onerror="this.remove()">
+  {% elif r.thumbnail_kind == "video" %}<video src="{{ r.file.url }}#t=1" preload="metadata" muted tabindex="-1" aria-hidden="true"></video>
+  {% elif r.thumbnail_kind == "pdf" %}<canvas data-pdf="{{ r.file.url }}" aria-hidden="true"></canvas>{% endif %}
+  <span class="thumb-type">{% if r.file_type %}{{ r.file_type }}{% elif r.thumbnail_kind == "youtube" %}{% translate "Video" %}{% else %}{% translate "Link" %}{% endif %}</span></span>

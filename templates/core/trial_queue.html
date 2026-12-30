@@ -1,0 +1,10 @@
+{% load i18n %}{# Used on the dashboard and on the queue page #}
+{% if proposals %}<div class="table-responsive"><table class="table">
+  <tr><th>#</th><th>{% translate "Student" %}</th><th>{% translate "Level" %}</th><th>{% translate "Proposed tutor" %}</th><th>{% translate "First free time" %}</th><th></th></tr>
+  {% for p in proposals %}
+  <tr><td>{{ forloop.counter }}</td><td><div class="person-line"><span class="avatar avatar-{{ p.student.user.avatar_colour }}" aria-hidden="true">{{ p.student.user.initials }}</span><strong>{{ p.student.user.display_name }}</strong></div></td><td><span class="tag">{{ p.student.current_level }}</span></td>
+    <td>{% if p.teacher %}<div class="person-line"><span class="avatar avatar-{{ p.teacher.user.avatar_colour }}" aria-hidden="true">{{ p.teacher.user.initials }}</span><span>{{ p.teacher.user.display_name }}</span></div>{% else %}<span class="text-muted">{% translate "No pending tutor prefers this level" %}</span>{% endif %}</td>
+    <td>{% if p.slot %}{{ p.slot|date:"D" }} {{ p.slot }}{% elif p.teacher %}{% translate "No common free time this week" %}{% endif %}</td>
+    <td class="text-end">{% if p.teacher %}<a class="btn btn-sm btn-primary" href="{% url 'schedule_lesson' %}?teacher={{ p.teacher.pk }}&student={{ p.student.pk }}&lesson_type=TRIAL&start_time={{ p.start }}">{% translate "Schedule" %}</a>{% endif %}</td></tr>
+  {% endfor %}</table></div>
+{% else %}<p class="empty"><i class="bi bi-emoji-smile" aria-hidden="true"></i>{% translate "Nobody is waiting." %}</p>{% endif %}

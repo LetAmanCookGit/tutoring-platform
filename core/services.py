@@ -1,16 +1,22 @@
 """Business logic, kept out of the views so it can be unit-tested directly."""
+import logging
 from datetime import timedelta
 
 from django.core.mail import send_mail
 from django.db import transaction
 from django.db.models import Case, Count, F, Max, OuterRef, Q, Subquery, When
-from django.utils import timezone
+from django.utils import timezone, translation
+from django.utils.formats import date_format
 
+from .middleware import zone_for, zone_label
 from .models import (AnswerOption, AttemptAnswer, Lesson, LessonCancellation,
-                     Message, Notification, ProficiencyLevel, StudentProfile, TeacherProfile,
+                     Message, Notification, ProficiencyLevel, Question, StudentProfile, TeacherProfile,
                      TrialReview, User)
 
+logger = logging.getLogger(__name__)
+
 ABSENCE_LIMIT = timedelta(minutes=20)
+CHECK_IN_OPENS = timedelta(minutes=10)      # how long before the start people may check in
 REMINDER_WINDOW = timedelta(hours=24)
 
 
@@ -36,6 +42,33 @@ def submit_attempt(attempt, selected_option_ids):
     student.current_level = level_for_score(attempt.score)
     student.save()
     return student.current_level
+
+
+def keep_old_version(question, options):
+    """Copy a question to an inactive one and move the students' past answers to the copy.
+
+    Without this, changing an answer's text would also change what earlier students
+    appear to have chosen. The live question keeps its id, and so its place in the test."""
+    copy = Question.objects.create(text=question.text, is_active=False)
+    for option in options:
+        old = AnswerOption.objects.create(question=copy, text=option.text, is_correct=option.is_correct)
+        AttemptAnswer.objects.filter(selected_option=option).update(selected_option=old)
+
+
+@transaction.atomic
+def update_question(question, text, option_texts, correct_number):
+    """Save the admin's changes to one question. correct_number counts from 1, as on the page."""
+    # @transaction.atomic: a question can never be left with half of its answers changed.
+    options = list(question.options.order_by("pk"))
+    if AttemptAnswer.objects.filter(selected_option__question=question).exists():
+        keep_old_version(question, options)
+    question.text = text
+    question.save()
+    for number, option_text in enumerate(option_texts, start=1):
+        option = options[number - 1] if number <= len(options) else AnswerOption(question=question)
+        option.text = option_text
+        option.is_correct = number == correct_number     # exactly one answer is correct
+        option.save()
 
 
 # ---------- Task 5: tutor applications ----------
@@ -75,6 +108,14 @@ def matching_suggestions():
 
 def lesson_end(lesson):
     return lesson.start_time + timedelta(minutes=lesson.duration_minutes)
+
+
+def local_time(lesson, user):
+    """The lesson's time as this user's own clock shows it, always with the name of the zone."""
+    zone = zone_for(user.time_zone)
+    start = timezone.localtime(lesson.start_time, zone)
+    end = timezone.localtime(lesson_end(lesson), zone)
+    return f"{date_format(start, 'DATETIME_FORMAT')} – {date_format(end, 'TIME_FORMAT')} ({zone_label(zone.key)})"
 
 
 def is_free(teacher, student, start, duration_minutes, ignore_lesson=None):
@@ -127,6 +168,19 @@ def admins():
     return User.objects.filter(role=User.Role.ADMIN)
 
 
+def email_student(lesson, subject, first_line):
+    """Tell the student about a change to a lesson, with the time on the student's own clock.
+
+    on_commit: the email only goes out once the change is really saved. robust=True: if the email
+    fails, the error is logged, but the lesson stays cancelled and the teacher sees no error page."""
+    student = lesson.student.user
+    if not student.email:
+        return
+    with translation.override("en"):         # the email is in English, so its dates are too
+        body = f"{first_line}\nLesson: {local_time(lesson, student)}\nTeacher: {lesson.teacher.user.display_name}"
+    transaction.on_commit(lambda: send_mail(subject, body, None, [student.email]), robust=True)
+
+
 @transaction.atomic
 def cancel_lesson(lesson, cancelled_by, reason, automatic=False):
     lesson.status = Lesson.Status.AUTO_CANCELLED if automatic else Lesson.Status.CANCELLED
@@ -136,6 +190,22 @@ def cancel_lesson(lesson, cancelled_by, reason, automatic=False):
     for admin in admins():
         Notification.objects.create(recipient=admin, lesson=lesson, kind=kind,
                                     message=f"Lesson {lesson.pk} cancelled: {reason}")
+    if not automatic:
+        # The reason is left out: the teacher writes it for the admin, and it can be private
+        email_student(lesson, "Lesson cancelled", "Your lesson has been cancelled.")
+
+
+def clear_notifications(user, up_to=None, only=None):
+    """Hide the user's notifications: one of them, or all those up to the newest one on the page.
+
+    They are marked as read instead of deleted, so the record of absences is kept. With up_to,
+    an alert that arrives while the admin is looking at the page is not cleared unseen."""
+    unread = user.notifications.filter(is_read=False)
+    if only is not None:
+        unread = unread.filter(pk=only)
+    if up_to is not None:
+        unread = unread.filter(pk__lte=up_to)
+    return unread.update(is_read=True)
 
 
 @transaction.atomic
@@ -152,9 +222,42 @@ def retire_teacher(teacher):
 
 
 # ---------- Task 8: attendance, tardiness, reminders ----------
-def check_in(lesson, user, now=None):
-    """Record a check-in. A check-in after the start time is a tardy and alerts the admin."""
+def check_in_is_open(lesson, now=None):
+    """Check-in is possible from 10 minutes before the start until the end of the lesson."""
     now = now or timezone.now()
+    return (lesson.status == Lesson.Status.SCHEDULED
+            and lesson.start_time - CHECK_IN_OPENS <= now < lesson_end(lesson))
+
+
+def checked_in_ids(lesson):
+    """The users who have checked in. Uses .all(), so prefetch_related avoids a query per lesson."""
+    return {record.user_id for record in lesson.attendance.all()}
+
+
+def upcoming_lessons(lessons, user, now=None):
+    """Scheduled lessons that have not ended, with what the dashboard needs for the check-in button."""
+    now = now or timezone.now()
+    upcoming = []
+    for lesson in (lessons.filter(status=Lesson.Status.SCHEDULED).order_by("start_time")
+                   .select_related("teacher__user", "student__user").prefetch_related("attendance")):
+        if lesson_end(lesson) <= now:
+            continue
+        lesson.checked_in = user.pk in checked_in_ids(lesson)
+        lesson.can_check_in = check_in_is_open(lesson, now)
+        lesson.started = lesson.start_time <= now
+        lesson.check_in_opens = lesson.start_time - CHECK_IN_OPENS
+        lesson.opens_in_seconds = max(0, int((lesson.check_in_opens - now).total_seconds()) + 1)
+        upcoming.append(lesson)
+    return upcoming
+
+
+def check_in(lesson, user, now=None):
+    """Record a check-in, or return None if check-in is not open.
+
+    A check-in after the start time is a tardy and alerts the admin."""
+    now = now or timezone.now()
+    if not check_in_is_open(lesson, now):
+        return None
     record, created = lesson.attendance.get_or_create(user=user, defaults={"checked_in_at": now})
     if created and now > lesson.start_time:
         minutes = int((now - lesson.start_time).total_seconds() // 60)
@@ -179,17 +282,35 @@ def auto_cancel_overdue(now=None):
     return cancelled
 
 
+def send_reminder(address, body):
+    """Send one reminder; True if it worked. Everybody gets an email of their own, so that teacher
+    and student never see each other's address (they only have contact through the admin)."""
+    try:
+        send_mail("Lesson reminder", body, None, [address])
+        return True
+    except OSError:                          # includes every SMTP error and a lost connection
+        # One bad address must not stop the reminders of the other lessons
+        logger.exception("A lesson reminder could not be sent")
+        return False
+
+
 def send_due_reminders(now=None):
     """Email teacher and student once for every lesson starting within the next 24 hours."""
     now = now or timezone.now()
     sent = 0
     for lesson in Lesson.objects.filter(status=Lesson.Status.SCHEDULED, reminder_sent=False,
                                         start_time__gt=now, start_time__lte=now + REMINDER_WINDOW):
-        recipients = [lesson.teacher.user.email, lesson.student.user.email]
-        send_mail("Lesson reminder",
-                  f"Your lesson starts at {lesson.start_time:%d-%m-%Y %H:%M} UTC.",
-                  None, [r for r in recipients if r])
-        # The flag is saved straight after sending, so the next run (every 5 minutes) skips it.
+        with translation.override("en"):     # the email is in English, so its dates are too
+            # Both people read the same text, so it gives the time on each person's clock
+            body = ("You have a lesson soon.\n"
+                    f"Teacher's time: {local_time(lesson, lesson.teacher.user)}\n"
+                    f"Student's time: {local_time(lesson, lesson.student.user)}")
+        delivered = [send_reminder(user.email, body) for user in (lesson.teacher.user, lesson.student.user)
+                     if user.email]
+        # If the mail server is down nobody is reached, so the flag stays off and the next run tries
+        # again. If one of the two is reached the flag is set, or that person would get it every run.
+        if delivered and not any(delivered):
+            continue
         lesson.reminder_sent = True
         lesson.save(update_fields=["reminder_sent"])
         sent += 1

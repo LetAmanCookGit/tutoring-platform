@@ -12,6 +12,7 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 
 from pathlib import Path
 import os
+import sys
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -136,16 +137,41 @@ STATIC_URL = 'static/'
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-MAILERS = {
-     "default": {
-        # Development: every email is saved as a file in the sent_emails folder.
-        "BACKEND": "django.core.mail.backends.filebased.EmailBackend",
-        "OPTIONS": {"file_path": BASE_DIR / "sent_emails"},
-    },
-}
+# The mail account comes from two environment variables, like the database password, so it is never
+# written in the project. With both set, emails are really sent. Without them, every email is
+# saved as a file in the sent_emails folder.
+EMAIL_ACCOUNT = os.environ.get("TUTOR_EMAIL_USER", "")
+EMAIL_ACCOUNT_PASSWORD = os.environ.get("TUTOR_EMAIL_PASSWORD", "")
+
+if EMAIL_ACCOUNT and EMAIL_ACCOUNT_PASSWORD:
+    MAILERS = {
+        "default": {
+            "BACKEND": "django.core.mail.backends.smtp.EmailBackend",
+            "OPTIONS": {
+                "host": "smtp.gmail.com", "port": 587, "use_tls": True,
+                "username": EMAIL_ACCOUNT, "password": EMAIL_ACCOUNT_PASSWORD,
+                "timeout": 15,      # seconds: a page must not hang when the mail server is down
+            },
+        },
+    }
+else:
+    MAILERS = {
+        "default": {
+            "BACKEND": "django.core.mail.backends.filebased.EmailBackend",
+            "OPTIONS": {"file_path": BASE_DIR / "sent_emails"},
+        },
+    }
 
 
 AUTH_USER_MODEL = "core.User"
+
+# Real passwords use a deliberately slow hash. The tests create about 100 throwaway accounts,
+# so while testing (and only then) a fast hash is used.
+if len(sys.argv) > 1 and sys.argv[1] == "test":
+    PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+
+# Shown instead of Django's technical page when a form comes from a page that is out of date
+CSRF_FAILURE_VIEW = "core.views.csrf_failure"
  
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "dashboard"
@@ -154,4 +180,5 @@ LOGOUT_REDIRECT_URL = "login"
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
  
-DEFAULT_FROM_EMAIL = "Butterfly Tutoring <no-reply@example.com>"
+# Gmail only sends in the name of the account itself
+DEFAULT_FROM_EMAIL = f"Butterfly Tutoring <{EMAIL_ACCOUNT or 'no-reply@example.com'}>"

@@ -1,7 +1,9 @@
+from django import forms
 from django.apps import apps
 from django.contrib import admin
 from django.contrib.auth.admin import UserAdmin
 
+from .forms import ZONE_CHOICES
 from .models import AnswerOption, Question, User
 
 
@@ -11,6 +13,11 @@ class TutoringUserAdmin(UserAdmin):
     fieldsets = UserAdmin.fieldsets + (("Platform", {"fields": ("role", "preferred_language", "time_zone")}),)
     list_display = ("username", "email", "role", "is_staff")
     list_filter = ("role",)
+
+    def formfield_for_dbfield(self, db_field, request, **kwargs):
+        if db_field.name == "time_zone":       # a list of real zones instead of free text
+            return forms.ChoiceField(choices=ZONE_CHOICES, initial=db_field.default)
+        return super().formfield_for_dbfield(db_field, request, **kwargs)
 
 
 class AnswerOptionInline(admin.TabularInline):

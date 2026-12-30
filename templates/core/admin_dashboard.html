@@ -1,14 +1,36 @@
 {% extends "base.html" %}{% load i18n %}
 {% block content %}
-<h1>{% translate "Admin dashboard" %}</h1>
-<p><a href="{% url 'matching' %}">{% translate "Match students to tutors" %}</a> ·
-   <a href="{% url 'schedule_lesson' %}">{% translate "Schedule a lesson" %}</a> ·
-   <a href="{% url 'upload_resource' %}">{% translate "Upload a resource" %}</a></p>
-<div class="row">
-  <div class="col"><h2>{% translate "Pending" %}</h2><ul>{% for t in pending %}<li>{{ t }}</li>{% empty %}<li>—</li>{% endfor %}</ul></div>
-  <div class="col"><h2>{% translate "Accepted" %}</h2><ul>{% for t in accepted %}<li>{{ t }}</li>{% empty %}<li>—</li>{% endfor %}</ul></div>
-  <div class="col"><h2>{% translate "Rejected" %}</h2><ul>{% for t in rejected %}<li>{{ t }}</li>{% empty %}<li>—</li>{% endfor %}</ul></div>
-</div>
-<h2>{% translate "Notifications" %}</h2>
-<ul>{% for n in notifications %}<li>{{ n.get_kind_display }}: {{ n.message }} ({{ n.created_at }})</li>{% empty %}<li>—</li>{% endfor %}</ul>
+<div class="page-head"><div><h1>{% translate "Admin dashboard" %}</h1>
+  <p>{% blocktranslate with name=user.display_name %}Welcome back, {{ name }}.{% endblocktranslate %}</p></div></div>
+<nav class="shortcuts" aria-label="{% translate 'Shortcuts' %}">
+  <a class="shortcut" href="{% url 'schedule_lesson' %}"><span class="round-icon" aria-hidden="true"><i class="bi bi-calendar-plus"></i></span>
+    <span><strong>{% translate "Schedule a lesson" %}</strong><small>{% translate "Trial or regular" %}</small></span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+  <a class="shortcut" href="{% url 'upload_resource' %}"><span class="round-icon" aria-hidden="true"><i class="bi bi-cloud-arrow-up"></i></span>
+    <span><strong>{% translate "Upload a resource" %}</strong><small>{% translate "A file or a link" %}</small></span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+  <a class="shortcut" href="{% url 'edit_test' %}"><span class="round-icon" aria-hidden="true"><i class="bi bi-ui-checks"></i></span>
+    <span><strong>{% translate "Edit the diagnostic test" %}</strong><small>{% translate "Questions and answers" %}</small></span><i class="bi bi-chevron-right" aria-hidden="true"></i></a>
+</nav>
+<section class="panel mb-4"><div class="panel-head"><div class="panel-title"><span class="round-icon" aria-hidden="true"><i class="bi bi-person-badge"></i></span>
+    <div><h2>{% translate "Tutor applications" %}</h2><p>{% translate "Decided after the trial lesson" %}</p></div></div></div>
+  <div class="row g-4">{% for column in columns %}
+    <div class="col-lg-4"><div class="board-column {{ column.colour }}"><h3>{{ column.label }} <span class="tag tag-{{ column.colour }}">{{ column.teachers|length }}</span></h3>
+      {% for t in column.teachers %}<div class="person-card"><div class="person-line"><span class="avatar avatar-{{ t.user.avatar_colour }}" aria-hidden="true">{{ t.user.initials }}</span>
+          <div><strong>{{ t.user.display_name }}</strong><div class="small text-muted">{% for level in t.preferred_levels.all %}{{ level }}{% if not forloop.last %}, {% endif %}{% empty %}{% translate "No preferred level yet" %}{% endfor %}</div></div></div>
+        {% if t.trial %}<div class="trial"><i class="bi bi-calendar-event" aria-hidden="true"></i><span>{% translate "Trial" %}: {{ t.trial.start_time }}</span></div>
+        <a class="btn btn-primary btn-sm w-100 mt-3" href="{% url 'review_trial' t.trial.pk %}">{% translate "Review trial" %}</a>{% endif %}</div>
+      {% empty %}<p class="empty"><i class="bi bi-people" aria-hidden="true"></i>{% translate "Nobody here yet." %}</p>{% endfor %}</div></div>
+  {% endfor %}</div></section>
+<section class="panel mb-4"><div class="panel-head"><div class="panel-title"><span class="round-icon" aria-hidden="true"><i class="bi bi-shuffle"></i></span>
+    <div><h2>{% translate "Match students to tutors" %}</h2><p>{% translate "Students waiting for a trial, first come first served" %}</p></div></div><a href="{% url 'matching' %}">{% translate "All matching tutors" %} →</a></div>
+  {% include "core/trial_queue.html" %}</section>
+<section class="panel"><div class="panel-head"><div class="panel-title"><span class="round-icon" aria-hidden="true"><i class="bi bi-bell"></i></span>
+    <h2>{% translate "Notifications" %} <span class="tag tag-grey">{{ notifications|length }}</span></h2></div>
+  {% if notifications %}<form method="post" action="{% url 'clear_notifications' %}" data-confirm="{% translate 'Are you sure you want to clear all notifications?' %}">{% csrf_token %}
+    {# Only up to the newest alert on this page, so an alert that arrives now is not cleared unseen #}
+    <input type="hidden" name="up_to" value="{{ notifications.0.pk }}"><button class="btn btn-light btn-sm"><i class="bi bi-check2-all" aria-hidden="true"></i> {% translate "Clear all" %}</button></form>{% endif %}</div>
+  <ul class="rows scroll">{% for n in notifications %}
+    <li><span class="round-icon {% if n.kind == 'TARDY' %}amber{% elif n.kind == 'RETIREMENT' %}grey{% elif n.kind != 'REMINDER' %}red{% endif %}" aria-hidden="true"><i class="bi bi-{% if n.kind == 'TARDY' %}clock-history{% elif n.kind == 'RETIREMENT' %}person-dash{% elif n.kind == 'REMINDER' %}bell{% else %}calendar-x{% endif %}"></i></span>
+      <div class="flex-grow-1"><strong>{{ n.get_kind_display }}</strong><div>{{ n.message }}</div><div class="small text-muted">{{ n.created_at }}</div></div>
+      <form method="post" action="{% url 'clear_notification' n.pk %}">{% csrf_token %}<button class="icon-button" aria-label="{% translate 'Clear this notification' %}" title="{% translate 'Clear this notification' %}"><i class="bi bi-x-lg" aria-hidden="true"></i></button></form></li>
+  {% empty %}<li class="empty d-block"><i class="bi bi-bell-slash" aria-hidden="true"></i>{% translate "No alerts." %}</li>{% endfor %}</ul></section>
 {% endblock %}

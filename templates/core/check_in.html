@@ -1,0 +1,5 @@
+{% load i18n %}{# The check-in button of one lesson; the server checks the time again when it is pressed #}
+{% if lesson.checked_in %}<span class="tag tag-green">✓ {% translate "Checked in" %}</span>
+{% else %}<form method="post" action="{% url 'check_in' lesson.pk %}" class="d-inline-block text-center" {% if not lesson.can_check_in %}data-opens-in="{{ lesson.opens_in_seconds }}"{% endif %}>{% csrf_token %}
+  <button class="btn btn-primary btn-sm" {% if not lesson.can_check_in %}disabled{% endif %}>{% translate "Check in" %}</button>
+  {% if not lesson.can_check_in %}<small class="opens-at d-block text-muted mt-1">{% translate "Opens at" %} {{ lesson.check_in_opens|time }}</small>{% endif %}</form>{% endif %}

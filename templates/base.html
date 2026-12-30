@@ -1,4 +1,4 @@
-{% load i18n board %}<!DOCTYPE html>
+{% load i18n tz static board zones %}<!DOCTYPE html>
 {% get_current_language as LANGUAGE_CODE %}
 <html lang="{{ LANGUAGE_CODE }}">
 <head>
@@ -6,41 +6,65 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{% translate "Butterfly Tutoring" %}{% endblock %}</title>
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5.0.16/index.css">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  <link rel="stylesheet" href="{% static 'core/style.css' %}">
+  {# In the head, so that saved accessibility settings apply before the page is drawn #}
+  <script src="{% static 'core/accessibility.js' %}"></script>
 </head>
-<body>
-<nav class="navbar navbar-expand bg-body-tertiary mb-4">
-  <div class="container">
-    <a class="navbar-brand" href="{% url 'dashboard' %}">{% translate "Butterfly Tutoring" %}</a>
-    <div class="d-flex flex-wrap gap-2 align-items-center">
-      {% if user.is_authenticated %}
-        {# "dashboard" sends each role to its own page, so one button works for everybody #}
-        <a class="btn btn-primary btn-sm" href="{% url 'dashboard' %}">{% translate "Home" %}</a>
-        <a class="nav-link" href="{% url 'calendar' %}">{% translate "Calendar" %}</a>
-        <a class="nav-link" href="{% url 'resources' %}">{% translate "Resources" %}</a>
-        <a class="nav-link" id="board-link" href="{% url 'board' %}">{% translate "Board" %}{% unread_chats user as unread %}{% if unread %} <span class="badge text-bg-danger">{{ unread }}</span>{% endif %}</a>
-      {% endif %}
-      <form method="post" action="{% if user.is_authenticated %}{% url 'save_language' %}{% else %}{% url 'set_language' %}{% endif %}">
-        {% csrf_token %}
-        <input type="hidden" name="next" value="{{ request.get_full_path }}">
-        <select name="language" class="form-select form-select-sm" onchange="this.form.submit()">
-          {% get_available_languages as LANGUAGES %}
-          {% for code, name in LANGUAGES %}
-            <option value="{{ code }}" {% if code == LANGUAGE_CODE %}selected{% endif %}>{{ name }}</option>
-          {% endfor %}
-        </select>
-      </form>
-      {% if user.is_authenticated %}
-        <form method="post" action="{% url 'logout' %}">{% csrf_token %}
-          <button class="btn btn-outline-secondary btn-sm">{% translate "Log out" %}</button>
-        </form>
-      {% endif %}
-    </div>
+{# data-account: the account this page was made for (see site.js) #}
+<body data-account="{% if user.is_authenticated %}{{ user.pk }}{% endif %}">
+<a class="skip-link" href="#content">{% translate "Skip to the content" %}</a>
+{% with page=request.resolver_match.url_name %}
+<header class="site-header"><div class="container">
+  <a class="brand" href="{% url 'dashboard' %}">{% include "core/logo.html" %}{% translate "Butterfly Tutoring" %}</a>
+  {% if user.is_authenticated %}{% get_current_timezone as TIME_ZONE %}
+  <nav class="tabs">
+    {# "dashboard" sends each role to its own page, so one button works for everybody #}
+    <a class="{% if 'dashboard' in page|default:'' or page == 'teacher_application' %}active{% endif %}" href="{% url 'dashboard' %}">{% translate "Home" %}</a>
+    <a class="{% if page == 'calendar' %}active{% endif %}" href="{% url 'calendar' %}">{% translate "Calendar" %}</a>
+    <a class="{% if page == 'resources' %}active{% endif %}" href="{% url 'resources' %}">{% translate "Resources" %}</a>
+    <a class="{% if page == 'board' %}active{% endif %}" id="board-link" href="{% url 'board' %}">{% translate "Board" %}{% unread_chats user as unread %}{% if unread %} <span class="badge rounded-pill text-bg-danger">{{ unread }}</span>{% endif %}</a>
+    <a class="zone-tab d-none" href="{% url 'change_time_zone' %}">{% translate "Time zone" %}</a>
+  </nav>
+  {% endif %}
+  <div class="header-end">
+    {% if user.is_authenticated %}
+    {# On every page, so it is always clear who is logged in and whose clock the times belong to #}
+    <span class="avatar avatar-{{ user.avatar_colour }}" aria-hidden="true">{{ user.initials }}</span><div class="whoami"><strong>{{ user.display_name }}</strong> · {{ user.get_role_display }}<br>
+      <a href="{% url 'change_time_zone' %}" title="{% translate 'Change your time zone' %}">{{ TIME_ZONE|zone_label }}</a></div>
+    {% endif %}
+    <form class="languages" method="post" action="{% if user.is_authenticated %}{% url 'save_language' %}{% else %}{% url 'set_language' %}{% endif %}">
+      {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button name="language" value="en" lang="en" {% if LANGUAGE_CODE == "en" %}class="active" aria-current="true"{% endif %}>English</button>
+      <button name="language" value="zh-hans" lang="zh" {% if LANGUAGE_CODE == "zh-hans" %}class="active" aria-current="true"{% endif %}>中文</button>
+    </form>
+    {% if user.is_authenticated %}
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn btn-light btn-sm text-nowrap">{% translate "Log out" %}</button></form>
+    {% endif %}
   </div>
-</nav>
-<main class="container">
-  {% for message in messages %}<div class="alert alert-info">{{ message }}</div>{% endfor %}
+</div></header>
+{% endwith %}
+<main id="content" tabindex="-1" class="{% block width %}container{% endblock %}">
+  {% for message in messages %}<div class="alert {{ message.tags }}" role="status">{{ message }}</div>{% endfor %}
   {% block content %}{% endblock %}
 </main>
+
+<dialog id="confirm" aria-labelledby="confirm-question">
+  <h2 class="mb-3">{% translate "Please confirm" %}</h2>
+  <p id="confirm-question"></p>
+  <div id="confirm-reason" class="fields mb-3" hidden><label for="confirm-reason-text">{% translate "Reason" %}</label><input id="confirm-reason-text" maxlength="500"></div>
+  <div class="d-flex justify-content-end gap-2"><button type="button" id="confirm-no" class="btn btn-light">{% translate "No, go back" %}</button>
+    <button type="button" id="confirm-yes" class="btn btn-primary">{% translate "Yes, I am sure" %}</button></div>
+</dialog>
+<dialog id="account-changed" aria-labelledby="account-changed-title">
+  <h2 class="mb-3" id="account-changed-title">{% translate "The account in this browser has changed" %}</h2>
+  <p>{% if user.is_authenticated %}{% blocktranslate with name=user.display_name %}This page belongs to {{ name }}, who is no longer logged in here.{% endblocktranslate %}{% endif %}
+    {% translate "All tabs of a browser share one login. To use two accounts at the same time, open the second one in a private window." %}</p>
+  <a class="btn btn-primary w-100" href="{% url 'dashboard' %}">{% translate "Continue" %}</a>
+</dialog>
+{% include "core/accessibility.html" %}
+<script src="{% static 'core/site.js' %}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

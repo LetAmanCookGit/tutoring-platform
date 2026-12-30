@@ -1,8 +1,10 @@
 {% extends "base.html" %}{% load i18n %}
 {% block content %}
-<h1>{% translate "Log in" %}</h1>
-<form method="post">{% csrf_token %}{{ form.as_p }}
-  <button class="btn btn-primary">{% translate "Log in" %}</button>
-</form>
-<p class="mt-3"><a href="{% url 'signup' %}">{% translate "Create an account" %}</a></p>
+<section class="panel welcome">
+  <div class="welcome-side">{% include "core/logo.html" with left="#ffffff" right="#a9c8fa" body="#ffffff" %}<p>{% translate "English lessons with the right tutor, at the right time." %}</p></div>
+  <div class="welcome-form"><h1 class="mb-4">{% translate "Log in" %}</h1>
+    <form method="post" class="fields">{% csrf_token %}{{ form.as_div }}<input type="hidden" name="next" value="{{ next }}">
+      <button class="btn btn-primary w-100">{% translate "Log in" %}</button></form>
+    <p class="mt-4 mb-0 text-center"><a href="{% url 'signup' %}">{% translate "Create an account" %}</a></p></div>
+</section>
 {% endblock %}

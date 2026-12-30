@@ -1,5 +1,4 @@
 from datetime import timedelta
-from zoneinfo import available_timezones
 
 from django import forms
 from django.contrib.auth.forms import UserCreationForm
@@ -7,9 +6,14 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
-from . import services
+from . import algorithms, services
+from .middleware import zone_label
 from .models import (Message, ProficiencyLevel, Question, Resource, StudentProfile,
                      TeacherProfile, User)
+
+
+# The real name is saved, and the readable one (without underscores) is shown
+ZONE_CHOICES = [(zone, zone_label(zone)) for zone in algorithms.TIME_ZONES]
 
 
 class SignUpForm(UserCreationForm):
@@ -20,7 +24,7 @@ class SignUpForm(UserCreationForm):
 
     # A drop-down of real zone names, so a typo such as "Africa/Addis Ababa" cannot be saved.
     time_zone = forms.ChoiceField(label=_("Time zone"), initial="Asia/Shanghai",
-                                  choices=[(z, z) for z in sorted(available_timezones())])
+                                  choices=ZONE_CHOICES)
 
     class Meta(UserCreationForm.Meta):
         model = User
@@ -39,18 +43,65 @@ class SignUpForm(UserCreationForm):
         return user
 
 
+class TimeZoneForm(forms.ModelForm):
+    """Lets any account change its time zone after sign-up."""
+
+    time_zone = forms.ChoiceField(label=_("Time zone"), choices=ZONE_CHOICES)
+
+    class Meta:
+        model = User
+        fields = ("time_zone",)
+
+
 class DiagnosticTestForm(forms.Form):
     """One radio-button question per active Question. Every question must be answered."""
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        for q in Question.objects.filter(is_active=True).prefetch_related("options"):
+        for q in Question.objects.filter(is_active=True).order_by("pk").prefetch_related("options"):
             self.fields[f"q{q.pk}"] = forms.ModelChoiceField(
                 queryset=q.options.all(), widget=forms.RadioSelect, label=q.text,
                 required=True, empty_label=None)
 
     def selected_option_ids(self):
         return [option.pk for option in self.cleaned_data.values()]
+
+
+class QuestionForm(forms.Form):
+    """The admin edits one test question: its text, its answers and which answer is correct."""
+
+    text = forms.CharField(label=_("Question"), widget=forms.Textarea(attrs={"rows": 3, "class": "form-control"}))
+
+    def __init__(self, *args, question, **kwargs):
+        options = list(question.options.order_by("pk"))
+        self.numbers = range(1, max(len(options), 4) + 1)      # a question has at least four answers
+        initial = {"text": question.text}
+        for number, option in enumerate(options, start=1):
+            initial[f"option_{number}"] = option.text
+            if option.is_correct:
+                initial["correct"] = str(number)
+        super().__init__(*args, initial=initial, **kwargs)
+        for number in self.numbers:
+            self.fields[f"option_{number}"] = forms.CharField(
+                label=_("Answer %(number)s") % {"number": number}, max_length=255,
+                widget=forms.TextInput(attrs={"class": "form-control"}))
+        # Radio buttons, so exactly one answer can be marked as correct
+        self.fields["correct"] = forms.ChoiceField(
+            label=_("Correct answer"), widget=forms.RadioSelect, choices=[(str(n), n) for n in self.numbers])
+
+    def option_rows(self):
+        """Each answer box next to its radio button, for the template."""
+        return zip(self["correct"], [self[f"option_{n}"] for n in self.numbers])
+
+    def option_texts(self):
+        return [self.cleaned_data[f"option_{n}"] for n in self.numbers]
+
+    def clean(self):
+        data = super().clean()
+        if not self.errors and len(set(self.option_texts())) < len(self.numbers):
+            # Two equal answers would let a student choose the right text and still lose the mark
+            raise forms.ValidationError(_("Every answer must be different."))
+        return data
 
 
 class TeacherApplicationForm(forms.ModelForm):
@@ -62,19 +113,26 @@ class TeacherApplicationForm(forms.ModelForm):
         model = TeacherProfile
         fields = ("bio", "preferred_levels")
         labels = {"bio": _("Bio")}
+        widgets = {"bio": forms.Textarea(attrs={
+            "rows": 5, "placeholder": _("Your experience, your teaching style, what your students enjoy...")})}
 
 
 class ScheduleLessonForm(forms.Form):
     teacher = forms.ModelChoiceField(label=_("Teacher"), queryset=TeacherProfile.objects.select_related("user"))
     student = forms.ModelChoiceField(label=_("Student"), queryset=StudentProfile.objects.select_related("user"))
     lesson_type = forms.ChoiceField(label=_("Lesson type"), choices=[("TRIAL", _("Trial")), ("REGULAR", _("Regular"))])
-    start_time = forms.DateTimeField(label=_("Start time"), widget=forms.DateTimeInput(attrs={"type": "datetime-local"}),
-                                     help_text=_("In your own time zone"))
+    start_time = forms.DateTimeField(label=_("Start time"), widget=forms.DateTimeInput(attrs={"type": "datetime-local"}))
     duration_minutes = forms.IntegerField(label=_("Duration minutes"), min_value=15, max_value=180, initial=30)
     meeting_code = forms.CharField(
         label=_("Meeting code"), max_length=50,
         help_text=_("Trial lesson: your own meeting code. Regular lesson: the code the teacher sent on the communication board."))
     meeting_link = forms.URLField(label=_("Meeting link"), required=False)
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Name the zone, so the admin cannot type the teacher's or the student's time by mistake
+        self.fields["start_time"].help_text = _("In your own time zone: %(zone)s") % {
+            "zone": zone_label(timezone.get_current_timezone_name())}
 
     def clean(self):
         data = super().clean()

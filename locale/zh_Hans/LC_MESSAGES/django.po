@@ -460,3 +460,356 @@ msgstr "与管理员的私人聊天"
 
 msgid "Choose a person to open the chat. People waiting for a reply are at the top."
 msgstr "选择一个人打开聊天。等待回复的人排在最前面。"
+
+#, python-format
+msgid "In your own time zone: %(zone)s"
+msgstr "按您所在的时区：%(zone)s"
+
+msgid "Question"
+msgstr "题目"
+
+#, python-format
+msgid "Answer %(number)s"
+msgstr "答案 %(number)s"
+
+msgid "Correct answer"
+msgstr "正确答案"
+
+msgid "Every answer must be different."
+msgstr "每个答案必须不同。"
+
+msgid "Question saved."
+msgstr "题目已保存。"
+
+msgid "Time zone saved."
+msgstr "时区已保存。"
+
+msgid "Change your time zone"
+msgstr "更改您的时区"
+
+msgid "Edit the diagnostic test"
+msgstr "编辑诊断测试"
+
+msgid "Times are shown in your time zone:"
+msgstr "时间按您所在的时区显示："
+
+msgid "Change"
+msgstr "更改"
+
+msgid "Your time"
+msgstr "您的时间"
+
+msgid "Search for your city, e.g. Shanghai"
+msgstr "搜索您的城市（英文），例如 Shanghai"
+
+msgid "No time zone found."
+msgstr "未找到时区。"
+
+msgid "Changes apply to students who open the test from now on. Results that are already saved stay the same."
+msgstr "更改适用于此后打开测试的学生。已保存的成绩保持不变。"
+
+msgid "Edit"
+msgstr "编辑"
+
+msgid "Edit question"
+msgstr "编辑题目"
+
+msgid "Answers: select the correct one"
+msgstr "答案：请选择正确的一项"
+
+#, python-format
+msgid "%(minutes)s minutes"
+msgstr "%(minutes)s 分钟"
+
+msgid "Account"
+msgstr "账户"
+
+msgid "All tabs of a browser share one login. To use two accounts at the same time, open the second one in a private window."
+msgstr "同一浏览器的所有标签页共用一个登录。如需同时使用两个账户，请在无痕窗口中打开第二个账户。"
+
+msgid "Are you sure you want to cancel this lesson? The admin will be alerted and the student will get an email."
+msgstr "您确定要取消这节课吗？管理员将收到通知，学生将收到电子邮件。"
+
+msgid "Are you sure you want to change this question? New students will see it at once."
+msgstr "您确定要更改这道题吗？新学生会立即看到更改。"
+
+#, python-format
+msgid "Are you sure you want to delete “%(title)s”? This cannot be undone."
+msgstr "您确定要删除“%(title)s”吗？此操作无法撤销。"
+
+msgid "Are you sure you want to retire from the platform? All your future lessons will be cancelled."
+msgstr "您确定要退出平台吗？您今后的所有课程都将被取消。"
+
+msgid "Are you sure you want to save this decision? It accepts or rejects the teacher and cannot be changed here."
+msgstr "您确定要保存此决定吗？它将录用或拒绝该教师，且无法在此更改。"
+
+msgid "Are you sure you want to schedule this lesson? The teacher and the student will see it at once."
+msgstr "您确定要安排这节课吗？教师和学生会立即看到。"
+
+msgid "Are you sure you want to submit the test? Your answers decide your level."
+msgstr "您确定要提交测试吗？您的答案将决定您的级别。"
+
+msgid "Check-in opens 10 minutes before the lesson and closes when it ends."
+msgstr "签到在上课前 10 分钟开放，下课时关闭。"
+
+msgid "Checked in"
+msgstr "已签到"
+
+msgid "Continue"
+msgstr "继续"
+
+msgid "Delete"
+msgstr "删除"
+
+msgid "Diagnostic score"
+msgstr "诊断测试成绩"
+
+msgid "English lessons with the right tutor, at the right time."
+msgstr "在合适的时间，与合适的老师学英语。"
+
+msgid "Go to my dashboard"
+msgstr "前往我的主页"
+
+msgid "Next"
+msgstr "下一题"
+
+msgid "Next lesson"
+msgstr "下一节课"
+
+msgid "No alerts."
+msgstr "暂无提醒。"
+
+msgid "No preferred level yet"
+msgstr "尚未选择级别"
+
+msgid "No, go back"
+msgstr "不，返回"
+
+msgid "Nothing was saved. The login in this browser changed after the page was opened, for example in another tab."
+msgstr "未保存任何内容。打开此页面后，浏览器中的登录账户已更改，例如在另一个标签页中。"
+
+msgid "Open the calendar"
+msgstr "打开日历"
+
+msgid "Open the chat"
+msgstr "打开聊天"
+
+msgid "Opens at"
+msgstr "开放时间"
+
+msgid "Please answer this question before you submit the test."
+msgstr "请先回答这道题，再提交测试。"
+
+msgid "Please confirm"
+msgstr "请确认"
+
+msgid "Previous"
+msgstr "上一题"
+
+msgid "Question {n} of {total}"
+msgstr "第 {n} 题，共 {total} 题"
+
+msgid "Resource deleted."
+msgstr "资源已删除。"
+
+msgid "Retiring cancels all your future lessons."
+msgstr "退出平台会取消您今后的所有课程。"
+
+msgid "Score"
+msgstr "分数"
+
+msgid "See all"
+msgstr "查看全部"
+
+msgid "Submit test"
+msgstr "提交测试"
+
+msgid "The account in this browser has changed"
+msgstr "此浏览器中的账户已更改"
+
+#, python-format
+msgid "This page belongs to %(name)s, who is no longer logged in here."
+msgstr "此页面属于 %(name)s，该账户已不在此登录。"
+
+msgid "This page is not for your account"
+msgstr "您的账户无法查看此页面"
+
+msgid "This page was out of date"
+msgstr "此页面已过期"
+
+msgid "Tutor applications"
+msgstr "教师申请"
+
+msgid "Yes, I am sure"
+msgstr "是的，我确定"
+
+msgid "You are checked in."
+msgstr "您已签到。"
+
+msgid "You are now logged in as"
+msgstr "您当前登录的账户是"
+
+msgid "Your level decides which resources you see and which tutors you are matched with."
+msgstr "您的级别决定您能看到哪些资源以及匹配哪些教师。"
+
+msgid "Your result"
+msgstr "您的成绩"
+
+# Django has no Chinese words for these two, which the date formats use
+msgid "AM"
+msgstr "上午"
+
+msgid "PM"
+msgstr "下午"
+
+msgid "Accessibility"
+msgstr "无障碍"
+
+msgid "Text size"
+msgstr "文字大小"
+
+msgid "Smaller text"
+msgstr "缩小文字"
+
+msgid "Larger text"
+msgstr "放大文字"
+
+msgid "High contrast"
+msgstr "高对比度"
+
+msgid "No colours"
+msgstr "黑白显示"
+
+msgid "Dyslexia font"
+msgstr "阅读障碍字体"
+
+msgid "Text spacing"
+msgstr "文字间距"
+
+msgid "Highlight links"
+msgstr "突出显示链接"
+
+msgid "Big cursor"
+msgstr "大光标"
+
+msgid "Stop animations"
+msgstr "停止动画"
+
+msgid "Reading guide"
+msgstr "阅读辅助线"
+
+msgid "Read aloud"
+msgstr "朗读"
+
+msgid "Reset"
+msgstr "重置"
+
+msgid "Skip to the content"
+msgstr "跳到主要内容"
+
+msgid "All"
+msgstr "全部"
+
+msgid "All lesson times are shown on this clock."
+msgstr "所有课程时间均按此时钟显示。"
+
+msgid "Your time zone"
+msgstr "您的时区"
+
+msgid "Are you sure you want to clear all notifications?"
+msgstr "您确定要清除所有通知吗？"
+
+msgid "Clear all"
+msgstr "全部清除"
+
+msgid "Clear this notification"
+msgstr "清除此通知"
+
+msgid "Are you sure you want to delete this lesson? It disappears for the teacher and the student too, and this cannot be undone."
+msgstr "您确定要删除这节课吗？教师和学生也将看不到它，且此操作无法撤销。"
+
+msgid "Delete lesson"
+msgstr "删除课程"
+
+msgid "Lesson deleted."
+msgstr "课程已删除。"
+
+msgid "Today"
+msgstr "今天"
+
+msgid "Month"
+msgstr "月"
+
+msgid "Week"
+msgstr "周"
+
+msgid "Day"
+msgstr "日"
+
+msgid "Colours"
+msgstr "颜色说明"
+
+msgid "Back"
+msgstr "返回"
+
+msgid "Messages"
+msgstr "消息"
+
+msgid "Only you and the admin can read this chat."
+msgstr "只有您和管理员可以查看此聊天。"
+
+msgid "Video"
+msgstr "视频"
+
+#, python-format
+msgid "Welcome back, %(name)s."
+msgstr "欢迎回来，%(name)s。"
+
+msgid "Shortcuts"
+msgstr "快捷方式"
+
+msgid "Trial or regular"
+msgstr "试听课或常规课"
+
+msgid "A file or a link"
+msgstr "文件或链接"
+
+msgid "Questions and answers"
+msgstr "题目和答案"
+
+msgid "Decided after the trial lesson"
+msgstr "试听课后决定"
+
+msgid "Students waiting for a trial, first come first served"
+msgstr "等待试听课的学生，先到先得"
+
+msgid "Your teaching profile is saved."
+msgstr "您的教学资料已保存。"
+
+msgid "Your experience, your teaching style, what your students enjoy..."
+msgstr "您的经验、教学风格、学生喜欢什么……"
+
+msgid "In progress"
+msgstr "进行中"
+
+#, python-format
+msgid "starts in %(time)s"
+msgstr "%(time)s后开始"
+
+msgid "New lessons appear here as soon as the admin schedules them."
+msgstr "管理员安排课程后，会立即显示在这里。"
+
+msgid "All your lessons"
+msgstr "您的所有课程"
+
+msgid "Practice material"
+msgstr "练习材料"
+
+msgid "Your teaching profile, used to match you with students"
+msgstr "您的教学资料，用于为您匹配学生"
+
+msgid "No bio yet."
+msgstr "尚无简介。"
+
+msgid "Take the test to find your level."
+msgstr "参加测试，了解您的级别。"

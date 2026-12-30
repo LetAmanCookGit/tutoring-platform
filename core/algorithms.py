@@ -5,8 +5,10 @@ stores its data is what makes the algorithm efficient:
   * LinkedQueue  - a queue built on a singly linked list (fair, first-come matching)
   * Stack        - a stack built on a Python list (undo for cancelled lessons)
   * busy_grid    - a 2D array [day][time slot] (finding the first free time)
+  * search_time_zones - binary search in a sorted array (the time zone search box)
 """
 from datetime import datetime, time, timedelta
+from zoneinfo import available_timezones
 
 from django.db import transaction
 from django.db.models import Max
@@ -148,6 +150,61 @@ def first_common_free_slot(teacher, student, duration_minutes=30, now=None):
     return None
 
 
+# ---------------------------------------------------------------- binary search (time zones)
+TIME_ZONES = sorted(available_timezones())
+
+
+def search_key(text):
+    """Write names and search text the same way, so "addis ababa" finds "Africa/Addis_Ababa"."""
+    return " ".join(text.lower().replace("_", " ").split())
+
+
+def build_zone_index(names):
+    """Return a sorted array of (key, zone name) pairs, the order that binary search needs.
+
+    A zone is stored under its full name and under each later part, because people type
+    their city: "Africa/Addis_Ababa" is found from "africa/addis ababa" and "addis ababa"."""
+    index = []
+    for name in names:
+        parts = search_key(name).split("/")
+        for i in range(len(parts)):
+            index.append(("/".join(parts[i:]), name))
+    return sorted(index)
+
+
+# Built once when the server starts: sorting is O(n log n), but every search after it is fast
+ZONE_INDEX = build_zone_index(TIME_ZONES)
+
+
+def first_match(index, prefix):
+    """Binary search: the position of the first key that is not alphabetically before the prefix.
+
+    Each step halves the part still to be searched, so about 1,200 keys need at most 11
+    comparisons (O(log n)); a linear search would need up to 1,200 (O(n))."""
+    low, high = 0, len(index)
+    while low < high:
+        middle = (low + high) // 2
+        if index[middle][0] < prefix:
+            low = middle + 1               # the match can only be to the right of the middle
+        else:
+            high = middle                  # the middle may be the first match, so keep it
+    return low
+
+
+def search_time_zones(text, index=ZONE_INDEX):
+    """Return the time zones whose full name, or whose city, starts with the text."""
+    prefix = search_key(text)
+    if not prefix:
+        return []
+    found = {}                             # a dict keeps the order and removes duplicates
+    position = first_match(index, prefix)
+    # The array is sorted, so all the matches stand next to each other after the first one
+    while position < len(index) and index[position][0].startswith(prefix):
+        found[index[position][1]] = True
+        position += 1
+    return list(found)
+
+
 # ---------------------------------------------------------------- stack (undo)
 class Stack:
     """LIFO stack stored in a Python list (a dynamic 1D array). Pushing and popping at
@@ -198,5 +255,7 @@ def undo_last_cancellation(user, stack, now=None):
         for admin in services.admins():
             Notification.objects.create(recipient=admin, lesson=lesson, kind=Notification.Kind.CANCEL,
                                         message=f"Lesson {lesson.pk} restored by {user} (undo)")
+        # The student was told that it was cancelled, so must also hear that it takes place
+        services.email_student(lesson, "Lesson restored", "Your lesson takes place after all.")
         return lesson
     return None

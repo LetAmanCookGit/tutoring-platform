@@ -1,0 +1,10 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<div class="panel narrow text-center">
+  <h1 class="mb-3">{% if out_of_date %}{% translate "This page was out of date" %}{% else %}{% translate "This page is not for your account" %}{% endif %}</h1>
+  {% if out_of_date %}<p>{% translate "Nothing was saved. The login in this browser changed after the page was opened, for example in another tab." %}</p>{% endif %}
+  {% if user.is_authenticated %}<p>{% translate "You are now logged in as" %} <strong>{{ user.display_name }}</strong> ({{ user.get_role_display }}).</p>{% endif %}
+  <p class="text-muted">{% translate "All tabs of a browser share one login. To use two accounts at the same time, open the second one in a private window." %}</p>
+  <a class="btn btn-primary" href="{% url 'dashboard' %}">{% translate "Continue" %}</a>
+</div>
+{% endblock %}

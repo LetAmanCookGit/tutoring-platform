@@ -1,0 +1,21 @@
+{% load i18n %}{# The accessibility button on every page. Its settings are kept in the browser (accessibility.js) #}
+<button type="button" id="a11y-open" class="a11y-open" aria-expanded="false" aria-controls="a11y" aria-label="{% translate 'Accessibility' %}" title="{% translate 'Accessibility' %}"><i class="bi bi-universal-access" aria-hidden="true"></i></button>
+<section id="a11y" class="a11y" role="dialog" aria-labelledby="a11y-title" hidden>
+  <div class="a11y-head"><h2 id="a11y-title">{% translate "Accessibility" %}</h2><button type="button" id="a11y-close" class="icon-button" aria-label="{% translate 'Close' %}"><i class="bi bi-x-lg" aria-hidden="true"></i></button></div>
+  <div class="a11y-size"><span>{% translate "Text size" %}</span>
+    <button type="button" class="icon-button" data-size="-10" aria-label="{% translate 'Smaller text' %}">A−</button><output id="a11y-size" aria-live="polite">100%</output>
+    <button type="button" class="icon-button" data-size="10" aria-label="{% translate 'Larger text' %}">A+</button></div>
+  <div class="a11y-grid">
+    <button type="button" data-setting="contrast"><i class="bi bi-circle-half" aria-hidden="true"></i>{% translate "High contrast" %}</button>
+    <button type="button" data-setting="grey"><i class="bi bi-droplet-half" aria-hidden="true"></i>{% translate "No colours" %}</button>
+    <button type="button" data-setting="font"><i class="bi bi-fonts" aria-hidden="true"></i>{% translate "Dyslexia font" %}</button>
+    <button type="button" data-setting="spacing"><i class="bi bi-distribute-vertical" aria-hidden="true"></i>{% translate "Text spacing" %}</button>
+    <button type="button" data-setting="links"><i class="bi bi-link-45deg" aria-hidden="true"></i>{% translate "Highlight links" %}</button>
+    <button type="button" data-setting="cursor"><i class="bi bi-cursor-fill" aria-hidden="true"></i>{% translate "Big cursor" %}</button>
+    <button type="button" data-setting="still"><i class="bi bi-pause-circle" aria-hidden="true"></i>{% translate "Stop animations" %}</button>
+    <button type="button" data-setting="guide"><i class="bi bi-hr" aria-hidden="true"></i>{% translate "Reading guide" %}</button>
+    <button type="button" id="a11y-read" aria-pressed="false"><i class="bi bi-volume-up" aria-hidden="true"></i>{% translate "Read aloud" %}</button>
+    <button type="button" id="a11y-reset"><i class="bi bi-arrow-counterclockwise" aria-hidden="true"></i>{% translate "Reset" %}</button>
+  </div>
+</section>
+<div id="a11y-guide" class="guide-bar" aria-hidden="true" hidden></div>

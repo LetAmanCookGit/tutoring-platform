@@ -1,0 +1,13 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<div class="page-head"><div><h1>{% translate "Edit the diagnostic test" %}</h1>
+<p>{% translate "Changes apply to students who open the test from now on. Results that are already saved stay the same." %}</p></div></div>
+<section class="panel">
+<ol class="mb-0">{% for question in questions %}
+  <li class="mb-3"><div class="d-flex justify-content-between gap-3"><strong>{{ question.text }}</strong>
+      <a class="btn btn-sm btn-light" href="{% url 'edit_question' question.pk %}">{% translate "Edit" %}</a></div>
+    <ul class="list-unstyled mb-0">{% for option in question.options.all %}
+      <li {% if option.is_correct %}class="text-success fw-bold"{% endif %}>{% if option.is_correct %}✓ {% endif %}{{ option.text }}{% if option.is_correct %} <small>({% translate "Correct answer" %})</small>{% endif %}</li>
+    {% endfor %}</ul></li>
+{% endfor %}</ol></section>
+{% endblock %}

@@ -1,22 +1,10 @@
 {% extends "base.html" %}{% load i18n %}
 {% block content %}
-<h1>{% translate "Trial lesson queue" %}</h1>
-<p class="text-muted">{% translate "First come, first served: students are listed in the order they finished the diagnostic test." %}</p>
-<table class="table">
-  <tr><th>#</th><th>{% translate "Student" %}</th><th>{% translate "Level" %}</th><th>{% translate "Proposed tutor" %}</th><th>{% translate "First free time" %}</th><th></th></tr>
-  {% for p in proposals %}
-  <tr><td>{{ forloop.counter }}</td><td>{{ p.student }}</td><td>{{ p.student.current_level }}</td>
-    <td>{% if p.teacher %}{{ p.teacher }}{% else %}{% translate "No pending tutor prefers this level" %}{% endif %}</td>
-    <td>{% if p.slot %}{{ p.slot|date:"D d-m-Y H:i" }}{% elif p.teacher %}{% translate "No common free time this week" %}{% endif %}</td>
-    <td>{% if p.teacher %}<a class="btn btn-sm btn-primary" href="{% url 'schedule_lesson' %}?teacher={{ p.teacher.pk }}&student={{ p.student.pk }}&lesson_type=TRIAL&start_time={{ p.start }}">{% translate "Schedule" %}</a>{% endif %}</td></tr>
-  {% empty %}<tr><td colspan="6">{% translate "Nobody is waiting." %}</td></tr>{% endfor %}
-</table>
-<h2 class="h5">{% translate "All matching tutors" %}</h2>
-<table class="table table-sm">
-  <tr><th>{% translate "Student" %}</th><th>{% translate "Matching tutors" %}</th></tr>
-  {% for student, teachers in suggestions.items %}
-  <tr><td>{{ student }}</td>
-    <td>{% for t in teachers %}<a href="{% url 'schedule_lesson' %}?teacher={{ t.pk }}&student={{ student.pk }}&lesson_type=TRIAL">{{ t }}</a><br>{% empty %}{% translate "No pending tutor prefers this level" %}{% endfor %}</td></tr>
-  {% endfor %}
-</table>
+<div class="page-head"><div><h1>{% translate "Trial lesson queue" %}</h1>
+  <p>{% translate "First come, first served: students are listed in the order they finished the diagnostic test." %}</p></div></div>
+<section class="panel mb-4">{% include "core/trial_queue.html" %}</section>
+<section class="panel"><div class="panel-head"><h2>{% translate "All matching tutors" %}</h2></div>
+<ul class="rows">{% for student, teachers in suggestions.items %}
+  <li><strong>{{ student.user.display_name }}</strong><div class="d-flex flex-wrap gap-2 justify-content-end">{% for t in teachers %}<a class="btn btn-light btn-sm" href="{% url 'schedule_lesson' %}?teacher={{ t.pk }}&student={{ student.pk }}&lesson_type=TRIAL">{{ t.user.display_name }}</a>{% empty %}<span class="text-muted">{% translate "No pending tutor prefers this level" %}</span>{% endfor %}</div></li>
+{% empty %}<li class="empty d-block">{% translate "Nobody is waiting." %}</li>{% endfor %}</ul></section>
 {% endblock %}

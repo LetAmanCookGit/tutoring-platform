@@ -12,6 +12,8 @@ Every table below is in Third Normal Form (3NF):
         (e.g. a level's name and score range are stored once in
         ProficiencyLevel, not copied into every student row).
 """
+from urllib.parse import parse_qs, urlparse
+
 from django.conf import settings
 from django.contrib.auth.models import AbstractUser
 from django.db import models
@@ -40,7 +42,24 @@ class User(AbstractUser):
     time_zone = models.CharField(max_length=50, default="Asia/Shanghai")
 
     def __str__(self):
-        return f"{self.get_full_name() or self.username} ({self.role})"
+        return f"{self.display_name} ({self.role})"
+
+    @property
+    def display_name(self):
+        """The full name, or else the login name with spaces instead of underscores.
+
+        Only what people see changes: they still log in with their real username."""
+        return self.get_full_name() or self.username.replace("_", " ").strip() or self.username
+
+    @property
+    def initials(self):
+        """One or two letters for the round picture next to a name."""
+        return "".join(word[0] for word in self.display_name.split()[:2]).upper()
+
+    @property
+    def avatar_colour(self):
+        """0-5: the same person always gets the same colour."""
+        return self.pk % 6
 
 
 class ProficiencyLevel(models.Model):
@@ -262,6 +281,43 @@ class Resource(models.Model):
     level = models.ForeignKey(ProficiencyLevel, on_delete=models.PROTECT, related_name="resources")
     uploaded_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT)
     uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    @property
+    def file_type(self):
+        """PDF, DOCX, MP3 ... for a file, or an empty string for a link."""
+        return self.file.name.rpartition(".")[2].upper() if self.file and "." in self.file.name else ""
+
+    @property
+    def address(self):
+        return self.file.url if self.file else self.url
+
+    @property
+    def thumbnail_kind(self):
+        """Which kind of thumbnail the Resources page can draw for this resource."""
+        kinds = {"image": ("PNG", "JPG", "JPEG", "GIF", "WEBP", "SVG"), "pdf": ("PDF",),
+                 "video": ("MP4", "WEBM", "MOV"), "audio": ("MP3", "WAV", "M4A", "OGG"),
+                 "slides": ("PPT", "PPTX"), "sheet": ("XLS", "XLSX", "CSV"), "text": ("DOC", "DOCX", "TXT")}
+        if not self.file:
+            return "youtube" if self.youtube_id else "link"
+        return next((kind for kind, types in kinds.items() if self.file_type in types), "file")
+
+    @property
+    def youtube_id(self):
+        """The id of a YouTube video, which gives the address of its picture. Empty for other links."""
+        link = urlparse(self.url)
+        host = (link.hostname or "").removeprefix("www.").removeprefix("m.")
+        if host == "youtu.be":
+            video = link.path.strip("/")
+        elif host == "youtube.com":
+            video = parse_qs(link.query).get("v", [""])[0]
+        else:
+            return ""
+        # Real ids only have letters, digits, - and _, so nothing else can get into the address
+        return video if video.replace("-", "").replace("_", "").isalnum() else ""
+
+    @property
+    def site(self):
+        return (urlparse(self.url).hostname or "").removeprefix("www.")
 
 
 class Announcement(models.Model):

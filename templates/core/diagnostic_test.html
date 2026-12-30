@@ -1,0 +1,48 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<section class="panel medium"><h1>{% translate "Diagnostic test" %}</h1>
+  <div id="stepper" hidden><p class="text-muted mt-2 mb-2"><span id="position"></span></p>
+    <div class="progress mb-4"><div class="progress-bar" id="bar"></div></div></div>
+  <form method="post" id="test" class="mt-4" data-confirm="{% translate 'Are you sure you want to submit the test? Your answers decide your level.' %}">{% csrf_token %}{{ form.non_field_errors }}
+    {% for question in form %}<fieldset class="question mb-4"><legend class="fs-5 fw-semibold mb-3">{{ forloop.counter }}. {{ question.label }}</legend>{{ question.errors }}
+      {% for radio in question %}<label class="answer">{{ radio.tag }} {{ radio.choice_label }}</label>{% endfor %}</fieldset>{% endfor %}
+    <p id="unanswered" class="errorlist" role="alert" hidden>{% translate "Please answer this question before you submit the test." %}</p>
+    <div class="d-flex gap-2"><button type="button" id="previous" class="btn btn-light" hidden>{% translate "Previous" %}</button>
+      <button type="button" id="next" class="btn btn-light" hidden>{% translate "Next" %}</button>
+      <button class="btn btn-primary ms-auto">{% translate "Submit test" %}</button></div>
+  </form></section>
+{% endblock %}
+{% block scripts %}<script>
+  // One question at a time (Criterion C, Image 5). Without JavaScript all questions are shown.
+  const test = document.getElementById("test"), questions = [...test.querySelectorAll(".question")];
+  const previous = document.getElementById("previous"), next = document.getElementById("next");
+  const unanswered = document.getElementById("unanswered");
+  const position = "{% translate 'Question {n} of {total}' as text %}{{ text|escapejs }}";
+  let current = 0;
+  const answered = question => question.querySelector("input:checked") !== null;
+
+  function show(number) {
+    current = number;
+    questions.forEach((question, i) => { question.hidden = i !== number; });
+    document.getElementById("position").textContent = position.replace("{n}", number + 1).replace("{total}", questions.length);
+    document.getElementById("bar").style.width = 100 * questions.filter(answered).length / questions.length + "%";
+    previous.disabled = number === 0;
+    next.disabled = number === questions.length - 1;
+    unanswered.hidden = true;
+  }
+  previous.addEventListener("click", () => show(current - 1));
+  next.addEventListener("click", () => show(current + 1));
+  test.addEventListener("change", () => show(current));       // the bar shows answered questions
+  test.noValidate = true;                       // the browser cannot point at a hidden question, so we do
+  test.addEventListener("submit", function (event) {
+    const missing = questions.findIndex(question => !answered(question));
+    if (missing === -1) return;
+    event.preventDefault();
+    show(missing);
+    unanswered.hidden = false;
+  });
+  if (questions.length) {
+    for (const part of [document.getElementById("stepper"), previous, next]) part.hidden = false;
+    show(0);
+  }
+</script>{% endblock %}

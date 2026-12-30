@@ -1,0 +1,72 @@
+{% load i18n %}{# Turns the time zone drop-down into a search box with cards. Without JavaScript the drop-down still works. #}
+<script>
+  const zones = document.getElementById("id_time_zone");
+  const options = new Map([...zones.options].map(option => [option.value, option.text]));
+  const language = document.documentElement.lang;
+  const text = {hint: "{% translate 'Search for your city, e.g. Shanghai' as t %}{{ t|escapejs }}",
+                none: "{% translate 'No time zone found.' as t %}{{ t|escapejs }}"};
+  const picker = document.createElement("div");
+  picker.className = "zone-picker";
+  picker.innerHTML = '<div class="search-box"><i class="bi bi-search" aria-hidden="true"></i><input type="search" autocomplete="off"></div>' +
+                     '<p class="errorlist" role="status" hidden></p><div class="zone-cards"></div>';
+  const zoneSearch = picker.querySelector("input"), noZone = picker.querySelector("p"), cards = picker.querySelector(".zone-cards");
+  zoneSearch.placeholder = text.hint;
+  zoneSearch.setAttribute("aria-label", text.hint);
+  noZone.textContent = text.none;
+  zones.after(picker);
+  zones.hidden = true;                            // still in the form: the cards only set its value
+
+  const suggestions = [zones.value, "Asia/Shanghai", "Africa/Addis_Ababa", "Europe/London", "America/New_York",
+                       "Asia/Dubai", "Asia/Singapore", "Australia/Sydney"];
+
+  function clock(zone) {                          // the time there now; a browser may not know a rare zone
+    try { return new Intl.DateTimeFormat(language, {timeZone: zone, hour: "numeric", minute: "2-digit", hour12: true}).format(); }
+    catch (e) { return ""; }
+  }
+
+  function card(zone) {
+    const parts = options.get(zone).split("/"), button = document.createElement("button");
+    button.type = "button";                       // a click chooses the zone; only Save sends the form
+    button.className = "zone-card";
+    button.dataset.zone = zone;
+    button.setAttribute("aria-pressed", zone === zones.value);
+    const names = document.createElement("span"), city = document.createElement("strong");
+    const region = document.createElement("small"), time = document.createElement("span");
+    city.textContent = parts.pop();
+    region.textContent = parts.join(" / ");
+    time.className = "zone-time";
+    time.textContent = clock(zone);
+    names.append(city, region);
+    button.append(names, time);
+    return button;
+  }
+  function showCards(names) {
+    cards.replaceChildren(...[...new Set(names)].filter(zone => options.has(zone)).slice(0, 60).map(card));
+  }
+
+  zoneSearch.addEventListener("input", async function () {
+    const typed = zoneSearch.value;
+    noZone.hidden = true;
+    if (!typed.trim()) return showCards([zones.value, ...suggestions]);
+    try {
+      // The server finds the matches with a binary search (core/algorithms.py)
+      const reply = await fetch("{% url 'time_zone_search' %}?q=" + encodeURIComponent(typed));
+      const names = await reply.json();
+      if (typed !== zoneSearch.value) return;     // an old answer: the user has typed more since
+      noZone.hidden = names.length > 0;
+      showCards(names);
+    } catch (e) { /* offline: the cards on the screen can still be used */ }
+  });
+  // Enter in the search box must not send the form before the user has chosen a card
+  zoneSearch.addEventListener("keydown", e => { if (e.key === "Enter") e.preventDefault(); });
+  cards.addEventListener("click", function (event) {
+    const chosen = event.target.closest("button");
+    if (!chosen) return;
+    zones.value = chosen.dataset.zone;
+    for (const other of cards.children) other.setAttribute("aria-pressed", other === chosen);
+  });
+  setInterval(function () {                       // the clocks keep running
+    for (const other of cards.children) other.querySelector(".zone-time").textContent = clock(other.dataset.zone);
+  }, 20000);
+  showCards(suggestions);
+</script>

@@ -1,0 +1,26 @@
+{# Draws the first page of each PDF as its thumbnail. The library is only loaded if there is a PDF #}
+<script>
+  const pages = document.querySelectorAll("canvas[data-pdf]");
+  if (pages.length) {
+    const library = "https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/";
+    const script = document.createElement("script");
+    script.src = library + "pdf.min.js";
+    script.onload = function () {
+      pdfjsLib.GlobalWorkerOptions.workerSrc = library + "pdf.worker.min.js";
+      const seen = new IntersectionObserver(entries => entries.filter(e => e.isIntersecting).forEach(async function (entry) {
+        const canvas = entry.target;
+        seen.unobserve(canvas);                   // each file is only read when its card is on the screen
+        try {
+          const page = await (await pdfjsLib.getDocument(canvas.dataset.pdf).promise).getPage(1);
+          const viewport = page.getViewport({scale: 640 / page.getViewport({scale: 1}).width});
+          canvas.width = viewport.width;
+          canvas.height = viewport.height;
+          await page.render({canvasContext: canvas.getContext("2d"), viewport}).promise;
+          canvas.classList.add("drawn");
+        } catch (e) { /* a damaged file: the coloured tile stays */ }
+      }));
+      pages.forEach(canvas => seen.observe(canvas));
+    };
+    document.head.append(script);
+  }
+</script>

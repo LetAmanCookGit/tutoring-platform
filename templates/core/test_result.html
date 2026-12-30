@@ -1,0 +1,8 @@
+{% extends "base.html" %}{% load i18n %}
+{% block content %}
+<section class="panel narrow"><h1 class="mb-4">{% translate "Your result" %}</h1>
+  <div class="eyebrow">{% translate "Score" %}</div><div class="score">{{ result.percent }}%</div><p class="text-muted">{{ result.score }} / {{ result.total }}</p>
+  <div class="eyebrow mt-4">{% translate "Level" %}</div><span class="tag fs-5">{{ student.current_level }}</span>
+  <p class="text-muted my-4">{% translate "Your level decides which resources you see and which tutors you are matched with." %}</p>
+  <a class="btn btn-primary w-100" href="{% url 'student_dashboard' %}">{% translate "Go to my dashboard" %}</a></section>
+{% endblock %}

@@ -1,0 +1,10 @@
+{% load i18n %}{# The large card at the top of both home pages: lesson = the next lesson, person = the other person #}
+<section class="panel hero mb-4">{% if lesson %}
+  {% include "core/date_tile.html" %}
+  <div class="hero-text"><div class="eyebrow">{% translate "Next lesson" %}{% if lesson.started %} · <strong>{% translate "In progress" %}</strong>{% else %} · {% blocktranslate with time=lesson.start_time|timeuntil %}starts in {{ time }}{% endblocktranslate %}{% endif %}</div>
+    <div class="hero-time">{{ lesson.start_time }}</div>
+    <div class="person-line mt-2"><span class="avatar avatar-{{ person.avatar_colour }}" aria-hidden="true">{{ person.initials }}</span>
+      <div><strong>{{ person.display_name }}</strong><div class="small">{{ lesson.get_lesson_type_display }} · {% blocktranslate with minutes=lesson.duration_minutes %}{{ minutes }} minutes{% endblocktranslate %}</div></div></div></div>
+  <div class="hero-action">{% include "core/check_in.html" %}</div>
+{% else %}<span class="round-icon" aria-hidden="true"><i class="bi bi-calendar-heart"></i></span><div class="hero-text"><div class="eyebrow">{% translate "Next lesson" %}</div>
+  <div class="hero-time">{% translate "No upcoming lessons." %}</div><div>{% translate "New lessons appear here as soon as the admin schedules them." %}</div></div>{% endif %}</section>

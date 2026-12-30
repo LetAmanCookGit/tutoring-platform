@@ -1,14 +1,21 @@
-{% extends "base.html" %}{% load i18n %}
-{% block content %}
-<h1>{% translate "Student dashboard" %}</h1>
-{% if student.current_level %}
-  <p>{% translate "Your English level" %}: <span class="badge text-bg-primary fs-6">{{ student.current_level }}</span></p>
-{% else %}
-  <p><a class="btn btn-primary" href="{% url 'diagnostic_test' %}">{% translate "Take the diagnostic test" %}</a></p>
-{% endif %}
-<h2>{% translate "Upcoming lessons" %}</h2>
-<ul>{% for lesson in upcoming %}
-  <li>{{ lesson.start_time }} – {{ lesson.get_lesson_type_display }} – {{ lesson.teacher }}
-    <form method="post" action="{% url 'check_in' lesson.pk %}" class="d-inline">{% csrf_token %}<button class="btn btn-sm btn-success">{% translate "Check in" %}</button></form></li>
-{% empty %}<li>{% translate "No upcoming lessons." %}</li>{% endfor %}</ul>
+{% extends "base.html" %}{% load i18n tz zones %}
+{% block content %}{% get_current_timezone as TIME_ZONE %}
+<div class="page-head"><div><h1>{% translate "Student dashboard" %}</h1><p>{% blocktranslate with name=user.display_name %}Welcome back, {{ name }}.{% endblocktranslate %}</p></div></div>
+{% include "core/shortcuts.html" %}
+{% include "core/next_lesson.html" with lesson=upcoming.0 person=upcoming.0.teacher.user %}
+<div class="row g-4">
+  <div class="col-lg-8"><section class="panel h-100"><div class="panel-head"><div class="panel-title"><span class="round-icon" aria-hidden="true"><i class="bi bi-calendar-week"></i></span><div><h2>{% translate "Lesson calendar" %}</h2><p>{{ TIME_ZONE|zone_label }}</p></div></div><a href="{% url 'calendar' %}">{% translate "Open the calendar" %} →</a></div>
+    {% include "core/calendar_box.html" %}</section></div>
+  <div class="col-lg-4 d-grid gap-4 align-content-start">
+    <section class="panel text-center"><h2 class="mb-4">{% translate "Your English level" %}</h2>
+      {% if student.current_level %}<div class="ring" style="--score: {{ result.percent|default:0 }}"><div><strong>{{ student.current_level }}</strong>{% if result %}<span>{{ result.percent }}%</span>{% endif %}</div></div>
+        {% if result %}<a class="btn btn-light btn-sm mt-4" href="{% url 'test_result' %}">{% translate "Diagnostic score" %} →</a>{% endif %}
+      {% else %}<p class="empty pt-0"><i class="bi bi-ui-checks" aria-hidden="true"></i>{% translate "Take the test to find your level." %}</p><a class="btn btn-primary w-100" href="{% url 'diagnostic_test' %}">{% translate "Take the diagnostic test" %}</a>{% endif %}</section>
+    <section class="panel"><div class="panel-head"><h2>{% translate "Resources" %}</h2><a href="{% url 'resources' %}">{% translate "See all" %} →</a></div>
+      <ul class="mini-gallery">{% for r in resources %}<li><a href="{{ r.address }}" target="_blank" rel="noopener">{% include "core/thumbnail.html" %}<strong>{{ r.title }}</strong></a></li>
+      {% empty %}<li class="empty"><i class="bi bi-collection" aria-hidden="true"></i>{% translate "No resources yet." %}</li>{% endfor %}</ul></section></div>
+  {% if upcoming|length > 1 %}<div class="col-12"><section class="panel"><div class="panel-head"><div class="panel-title"><span class="round-icon" aria-hidden="true"><i class="bi bi-list-check"></i></span><div><h2>{% translate "Upcoming lessons" %}</h2></div></div></div>
+    <ul class="rows">{% for lesson in upcoming|slice:"1:" %}<li class="lesson-item">{% include "core/date_tile.html" %}<div class="flex-grow-1"><strong>{{ lesson.start_time }}</strong><div>{{ lesson.teacher.user.display_name }}</div><div class="small text-muted">{{ lesson.get_lesson_type_display }}</div></div><div class="lesson-actions">{% include "core/check_in.html" %}</div></li>{% endfor %}</ul></section></div>{% endif %}
+</div>
 {% endblock %}
+{% block scripts %}{% include "core/calendar_script.html" with full=False %}{% include "core/pdf_thumbnails.html" %}{% endblock %}
