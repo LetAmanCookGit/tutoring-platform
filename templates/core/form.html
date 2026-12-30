@@ -6,3 +6,23 @@
   <button class="btn btn-primary">{% translate "Save" %}</button>
 </form>
 {% endblock %}
+{% block scripts %}{% if form.start_time %}{% get_current_language as LANGUAGE_CODE %}
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.css">
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/flatpickr.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/flatpickr@4.6.13/dist/l10n/zh.js"></script>
+<script>
+  // The browser's own date box follows the computer's region (often mm/dd/yyyy) and cannot be
+  // changed, so flatpickr shows dd-MM-yyyy. If it cannot load, the browser's box still works.
+  if (window.flatpickr) {
+    const field = document.getElementById("id_start_time");
+    const picker = flatpickr(field, {
+      enableTime: true, time_24hr: true, disableMobile: true,
+      altInput: true, altFormat: "d-m-Y H:i",     // what the admin sees
+      dateFormat: "Y-m-d\\TH:i",                  // what is sent to the server, as before
+      locale: "{% if LANGUAGE_CODE == 'zh-hans' %}zh{% else %}default{% endif %}"
+    });
+    picker.altInput.id = "start_time_shown";      // the label must point at the visible box
+    document.querySelector("label[for=id_start_time]").htmlFor = "start_time_shown";
+  }
+</script>
+{% endif %}{% endblock %}

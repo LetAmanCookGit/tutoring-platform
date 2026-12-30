@@ -6,6 +6,7 @@ from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.urls import reverse
 from django.utils import timezone
 from django.utils.formats import date_format
 from django.utils.translation import gettext as _
@@ -14,8 +15,8 @@ from django.views.decorators.http import require_POST
 from .middleware import zone_for
 from . import algorithms, services
 from .decorators import role_required
-from .forms import (AnnouncementForm, DiagnosticTestForm, MessageForm, ResourceForm,
-                    ScheduleLessonForm, SignUpForm, TeacherApplicationForm, TrialReviewForm)
+from .forms import (DiagnosticTestForm, MessageForm, ResourceForm, ScheduleLessonForm,
+                    SignUpForm, TeacherApplicationForm, TrialReviewForm)
 from .models import (Announcement, DiagnosticAttempt, Lesson, Message, Notification, Resource,
                      TeacherProfile, User)
 
@@ -76,7 +77,9 @@ def schedule_lesson(request):
 
 @role_required(User.Role.ADMIN)
 def review_trial(request, lesson_id):
-    lesson = get_object_or_404(Lesson, pk=lesson_id, lesson_type=Lesson.LessonType.TRIAL)
+    # Only a scheduled trial: a review completes the lesson, so it can never be reviewed twice
+    lesson = get_object_or_404(Lesson, pk=lesson_id, lesson_type=Lesson.LessonType.TRIAL,
+                               status=Lesson.Status.SCHEDULED)
     form = TrialReviewForm(request.POST or None)
     if request.method == "POST" and form.is_valid():
         services.record_trial_review(lesson, request.user, form.cleaned_data["outcome"],
@@ -94,17 +97,6 @@ def upload_resource(request):
         resource.save()
         return redirect("resources")
     return render(request, "core/form.html", {"form": form, "title": _("Upload a resource"), "multipart": True})
-
-
-@role_required(User.Role.ADMIN)
-def post_announcement(request):
-    form = AnnouncementForm(request.POST or None)
-    if request.method == "POST" and form.is_valid():
-        announcement = form.save(commit=False)
-        announcement.author = request.user
-        announcement.save()
-        return redirect("board")
-    return render(request, "core/form.html", {"form": form, "title": _("Post an announcement")})
 
 
 # ---------------- Teacher ----------------
@@ -266,7 +258,10 @@ def calendar_events(request):
             "teacher__user", "student__user"):
         start = timezone.localtime(lesson.start_time, zone)
         end = start + timedelta(minutes=lesson.duration_minutes)
-        show_code = user.role != User.Role.ADMIN or lesson.lesson_type == Lesson.LessonType.TRIAL
+        is_admin, is_trial = user.role == User.Role.ADMIN, lesson.lesson_type == Lesson.LessonType.TRIAL
+        show_code = not is_admin or is_trial
+        # Same rule as review_trial, so the button never leads to a "not found" page
+        can_review = is_admin and is_trial and lesson.status == Lesson.Status.SCHEDULED
         events.append({
             "id": lesson.pk,
             "title": f"{lesson.get_lesson_type_display()}: {lesson.teacher.user} / {lesson.student.user}",
@@ -277,9 +272,10 @@ def calendar_events(request):
                 "status": lesson.get_status_display(),
                 "teacher": str(lesson.teacher.user),
                 "student": str(lesson.student.user),
-                "time": f"{start:%Y-%m-%d %H:%M}–{end:%H:%M} ({zone.key})",
+                "time": f"{start:%d-%m-%Y %H:%M}–{end:%H:%M} ({zone.key})",
                 "code": lesson.meeting_code if show_code else None,
                 "link": lesson.meeting_link if show_code else None,
+                "review": reverse("review_trial", args=[lesson.pk]) if can_review else None,
             },
         })
     return JsonResponse(events, safe=False)

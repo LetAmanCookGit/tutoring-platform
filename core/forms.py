@@ -8,8 +8,8 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from . import services
-from .models import (Announcement, Message, ProficiencyLevel, Question, Resource,
-                     StudentProfile, TeacherProfile, User)
+from .models import (Message, ProficiencyLevel, Question, Resource, StudentProfile,
+                     TeacherProfile, User)
 
 
 class SignUpForm(UserCreationForm):
@@ -104,14 +104,6 @@ class ResourceForm(forms.ModelForm):
         if not data.get("file") and not data.get("url"):
             raise forms.ValidationError(_("Upload a file or give a link."))
         return data
-
-
-class AnnouncementForm(forms.ModelForm):
-    class Meta:
-        model = Announcement
-        fields = ("title", "body", "category", "is_pinned")
-        labels = {"title": _("Title"), "body": _("Message"), "category": _("Category"),
-                  "is_pinned": _("Pin to the top")}
 
 
 class MessageForm(forms.ModelForm):

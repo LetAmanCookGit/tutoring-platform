@@ -10,7 +10,6 @@ urlpatterns = [
     path("manage/schedule/", views.schedule_lesson, name="schedule_lesson"),
     path("manage/trial/<int:lesson_id>/review/", views.review_trial, name="review_trial"),
     path("manage/resources/new/", views.upload_resource, name="upload_resource"),
-    path("manage/announcements/new/", views.post_announcement, name="post_announcement"),
     path("teacher/", views.teacher_dashboard, name="teacher_dashboard"),
     path("teacher/application/", views.teacher_application, name="teacher_application"),
     path("teacher/retire/", views.retire, name="retire"),

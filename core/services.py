@@ -187,7 +187,7 @@ def send_due_reminders(now=None):
                                         start_time__gt=now, start_time__lte=now + REMINDER_WINDOW):
         recipients = [lesson.teacher.user.email, lesson.student.user.email]
         send_mail("Lesson reminder",
-                  f"Your lesson starts at {lesson.start_time:%Y-%m-%d %H:%M} UTC.",
+                  f"Your lesson starts at {lesson.start_time:%d-%m-%Y %H:%M} UTC.",
                   None, [r for r in recipients if r])
         # The flag is saved straight after sending, so the next run (every 5 minutes) skips it.
         lesson.reminder_sent = True

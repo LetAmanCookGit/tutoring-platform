@@ -121,6 +121,9 @@ TIME_ZONE = 'UTC'
 
 USE_I18N = True
 
+# Our own date formats (dd-MM-yyyy) replace Django's formats for each language
+FORMAT_MODULE_PATH = ["tutorplatform.formats"]
+
 USE_TZ = True
 
 
@@ -151,4 +154,4 @@ LOGOUT_REDIRECT_URL = "login"
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
  
-DEFAULT_FROM_EMAIL = "Tutoring Platform <no-reply@example.com>"
+DEFAULT_FROM_EMAIL = "Butterfly Tutoring <no-reply@example.com>"

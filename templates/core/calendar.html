@@ -20,6 +20,7 @@
         <dt class="col-4">{% translate "Status" %}</dt><dd class="col-8" data-field="status"></dd>
       </dl>
     </div>
+    <div class="modal-footer" id="lesson-review" hidden><a class="btn btn-primary">{% translate "Review trial" %}</a></div>
   </div></div>
 </div>
 {% endblock %}
@@ -30,9 +31,19 @@
 <script>
   document.addEventListener("DOMContentLoaded", function () {
     const box = document.getElementById("lesson");
+    const language = "{% if LANGUAGE_CODE == 'zh-hans' %}zh-cn{% else %}en{% endif %}";
+
+    // FullCalendar's own headings change with the language, so the dates are written here: dd-MM-yyyy
+    function dmy(d) {                              // FullCalendar counts months from 0
+      return [d.day, d.month + 1, d.year].map(n => String(n).padStart(2, "0")).join("-");
+    }
+    const weekday = new Intl.DateTimeFormat(language, {weekday: "short", timeZone: "UTC"});
+
     const calendar = new FullCalendar.Calendar(document.getElementById("calendar"), {
       initialView: "timeGridWeek",
-      locale: "{% if LANGUAGE_CODE == 'zh-hans' %}zh-cn{% else %}en{% endif %}",
+      locale: language,
+      titleFormat: info => dmy(info.start) + " – " + dmy(info.end),
+      dayHeaderFormat: info => weekday.format(info.date.marker) + " " + dmy(info.date),
       events: "{% url 'calendar_events' %}",
       eventDidMount: function (info) { info.el.style.cursor = "pointer"; },
       eventClick: function (info) {
@@ -46,6 +57,10 @@
         const link = document.getElementById("lesson-link");
         link.hidden = !details.link;
         link.firstElementChild.href = details.link || "#";
+        // The server only sends a review address to the admin, for a trial that is still to be reviewed
+        const review = document.getElementById("lesson-review");
+        review.hidden = !details.review;
+        review.firstElementChild.href = details.review || "#";
         bootstrap.Modal.getOrCreateInstance(box).show();
       }
     });

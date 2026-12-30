@@ -74,6 +74,21 @@ class SC1_Auth_And_Roles(BaseData):
         self.client.force_login(self.teacher.user)
         self.assertRedirects(self.client.get(reverse("dashboard")), reverse("teacher_dashboard"))
 
+    def test_home_button_leads_every_role_to_its_own_dashboard(self):
+        button = f'<a class="btn btn-primary btn-sm" href="{reverse("dashboard")}">Home</a>'
+        for user, page in ((self.admin, "admin_dashboard"), (self.teacher.user, "teacher_dashboard"),
+                           (self.student.user, "student_dashboard")):
+            with self.subTest(role=user.role):
+                self.client.force_login(user)
+                self.assertContains(self.client.get(reverse("calendar")), button, html=True)
+                self.assertRedirects(self.client.get(reverse("dashboard")), reverse(page))
+
+    def test_site_name_in_both_languages(self):
+        for language, name in (("en", "Butterfly Tutoring"), ("zh-hans", "蝴蝶辅导")):
+            with self.subTest(language=language):
+                response = self.client.get(reverse("login"), headers={"accept-language": language})
+                self.assertContains(response, f"<title>{name}</title>", html=True)
+
     def test_language_switch_is_saved_on_account(self):
         self.client.force_login(self.student.user)
         self.client.post(reverse("save_language"), {"language": "zh-hans", "next": "/"})
@@ -115,6 +130,27 @@ class SC4_SC5_MatchingAndReview(BaseData):
         services.record_trial_review(self.lesson(-60), self.admin, "FAILED")
         self.teacher.refresh_from_db()
         self.assertEqual(self.teacher.application_status, "REJECTED")
+
+    def review_links_seen_by(self, user):
+        self.client.force_login(user)
+        return [e["extendedProps"]["review"] for e in self.client.get(reverse("calendar_events")).json()]
+
+    def test_only_the_admin_gets_a_review_link_and_only_for_trials(self):
+        trial = self.lesson(60)
+        self.lesson(180, lesson_type="REGULAR")
+        self.assertCountEqual(self.review_links_seen_by(self.admin),
+                              [reverse("review_trial", args=[trial.pk]), None])
+        for user in (self.teacher.user, self.student.user):
+            self.assertEqual(self.review_links_seen_by(user), [None, None])
+
+    def test_a_trial_can_only_be_reviewed_once(self):
+        page = reverse("review_trial", args=[self.lesson(-10).pk])
+        self.client.force_login(self.admin)
+        self.assertRedirects(self.client.post(page, {"outcome": "PASSED"}), reverse("admin_dashboard"))
+        self.assertEqual(self.review_links_seen_by(self.admin), [None])
+        self.assertEqual(self.client.post(page, {"outcome": "FAILED"}).status_code, 404)
+        self.teacher.refresh_from_db()
+        self.assertEqual(self.teacher.application_status, "ACCEPTED")     # the first decision stands
 
 
 class SC6_CancelAndRetire(BaseData):
@@ -215,6 +251,49 @@ class SC7_Dashboards(BaseData):
         self.client.force_login(User.objects.get(username="wang"))
         response = self.client.get(reverse("dashboard"), follow=True)
         self.assertContains(response, "No upcoming lessons.")
+
+
+class DateFormat(BaseData):
+    """Every date is written dd-MM-yyyy, in English and in Chinese."""
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        # The year is far ahead and the day is above 12, so day and month cannot be confused
+        cls.booked = Lesson.objects.create(
+            teacher=cls.teacher, student=cls.student, created_by=cls.admin, lesson_type="TRIAL",
+            start_time=datetime(2090, 3, 25, 14, 5, tzinfo=timezone.get_default_timezone()))
+        User.objects.update(time_zone="UTC")
+
+    def test_pages_use_the_same_format_in_both_languages(self):
+        message = Message.objects.create(member=self.student.user, author=self.admin, body="hi")
+        Message.objects.filter(pk=message.pk).update(created_at=self.booked.start_time)
+        note = Notification.objects.create(recipient=self.admin, kind="TARDY", message="late")
+        Notification.objects.filter(pk=note.pk).update(created_at=self.booked.start_time)
+        pages = ((self.teacher.user, reverse("teacher_dashboard")),
+                 (self.student.user, reverse("student_dashboard")),
+                 (self.admin, reverse("admin_dashboard")),
+                 (self.admin, reverse("board") + "?role=STUDENT"),
+                 (self.student.user, reverse("board_messages", args=[self.student.user.pk])),
+                 (self.student.user, reverse("calendar_events")))
+        for language in ("en", "zh-hans"):
+            User.objects.update(preferred_language=language)
+            for user, page in pages:
+                with self.subTest(language=language, page=page):
+                    self.client.force_login(user)
+                    self.assertContains(self.client.get(page), "25-03-2090 14:05")
+
+    def test_reminder_email_uses_the_format(self):
+        services.send_due_reminders(now=self.booked.start_time - timedelta(hours=2))
+        self.assertIn("25-03-2090 14:05 UTC", mail.outbox[0].body)
+
+    def test_trial_queue_uses_the_format(self):
+        Lesson.objects.all().delete()                # so that the student is waiting again
+        TeacherLevelPreference.objects.create(teacher=self.teacher, level=self.intermediate)
+        DiagnosticAttempt.objects.create(student=self.student, score=12, submitted_at=timezone.now())
+        self.client.force_login(self.admin)
+        self.assertRegex(self.client.get(reverse("matching")).content.decode(),
+                         r"<td>\w+ \d\d-\d\d-\d{4} \d\d:\d\d</td>")
 
 
 class TimeZoneSafety(TestCase):
@@ -456,6 +535,11 @@ class SC10_CommunicationBoard(BaseData):
                 self.assertEqual(self.client.get(reverse(name, args=[self.student.user.pk])).status_code, 403)
             self.assertNotContains(self.client.get(reverse("board")), "private")
         self.assertEqual(Message.objects.count(), 1)
+
+    def test_admin_can_no_longer_post_announcements(self):
+        self.client.force_login(self.admin)      # the private chats replaced them
+        self.assertNotContains(self.client.get(reverse("admin_dashboard")), "announcement")
+        self.assertEqual(self.client.get("/manage/announcements/new/").status_code, 404)
 
     def test_blank_message_is_not_saved(self):
         self.send(self.student.user, self.student.user, "   ")

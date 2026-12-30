@@ -7,7 +7,7 @@
   {% for p in proposals %}
   <tr><td>{{ forloop.counter }}</td><td>{{ p.student }}</td><td>{{ p.student.current_level }}</td>
     <td>{% if p.teacher %}{{ p.teacher }}{% else %}{% translate "No pending tutor prefers this level" %}{% endif %}</td>
-    <td>{% if p.slot %}{{ p.slot|date:"D j M, H:i" }}{% elif p.teacher %}{% translate "No common free time this week" %}{% endif %}</td>
+    <td>{% if p.slot %}{{ p.slot|date:"D d-m-Y H:i" }}{% elif p.teacher %}{% translate "No common free time this week" %}{% endif %}</td>
     <td>{% if p.teacher %}<a class="btn btn-sm btn-primary" href="{% url 'schedule_lesson' %}?teacher={{ p.teacher.pk }}&student={{ p.student.pk }}&lesson_type=TRIAL&start_time={{ p.start }}">{% translate "Schedule" %}</a>{% endif %}</td></tr>
   {% empty %}<tr><td colspan="6">{% translate "Nobody is waiting." %}</td></tr>{% endfor %}
 </table>

@@ -1,5 +1,5 @@
 """
-Tutoring Platform - database models (Criterion C exemplar)
+Butterfly Tutoring - database models (Criterion C exemplar)
 
 Every table below is in Third Normal Form (3NF):
   1NF - every field holds one atomic value; no repeating groups
