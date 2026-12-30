@@ -181,6 +181,8 @@ class Lesson(models.Model):
     lesson_type = models.CharField(max_length=10, choices=LessonType.choices)
     start_time = models.DateTimeField()  # stored in UTC, shown in each user's time zone
     duration_minutes = models.PositiveSmallIntegerField(default=30)
+    # Trial lesson: the admin's code. Regular lesson: the code the teacher sent in the board chat.
+    meeting_code = models.CharField(max_length=50, blank=True)
     meeting_link = models.URLField(blank=True)
     status = models.CharField(max_length=15, choices=Status.choices, default=Status.SCHEDULED)
     reminder_sent = models.BooleanField(default=False)
@@ -276,3 +278,19 @@ class Announcement(models.Model):
 
     class Meta:
         ordering = ["-is_pinned", "-created_at"]
+
+
+class Message(models.Model):
+    """One chat message. There are two boards: teachers with the admin, students with the admin."""
+
+    class Board(models.TextChoices):
+        TEACHERS = "TEACHERS", _("Teachers")
+        STUDENTS = "STUDENTS", _("Students")
+
+    board = models.CharField(max_length=10, choices=Board.choices)
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.PROTECT, related_name="messages_sent")
+    body = models.TextField(max_length=2000)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["pk"]

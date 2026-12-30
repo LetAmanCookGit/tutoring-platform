@@ -9,7 +9,7 @@ from django.utils import timezone
 
 from . import algorithms, services
 from .forms import ScheduleLessonForm
-from .models import (AnswerOption, DiagnosticAttempt, Lesson, LessonCancellation, Notification, ProficiencyLevel,
+from .models import (AnswerOption, DiagnosticAttempt, Lesson, LessonCancellation, Message, Notification, ProficiencyLevel,
                      Question, Resource, StudentProfile, TeacherLevelPreference, TeacherProfile,
                      User)
 
@@ -384,3 +384,82 @@ class DataStructures(BaseData):
         stack = algorithms.Stack([lesson.pk])
         self.assertIsNone(algorithms.undo_last_cancellation(self.teacher.user, stack))
         self.assertTrue(stack.is_empty())
+
+
+class SC7_MeetingCodes(BaseData):
+    """The admin schedules a lesson with its meeting code, which is then read on the calendar."""
+
+    def codes_seen_by(self, user):
+        self.client.force_login(user)
+        return [e["extendedProps"]["code"] for e in self.client.get(reverse("calendar_events")).json()]
+
+    def schedule(self, lesson_type, **extra):
+        start = timezone.localtime(timezone.now() + timedelta(days=3), algorithms.zone_for(self.admin.time_zone))
+        self.client.force_login(self.admin)
+        return self.client.post(reverse("schedule_lesson"), {
+            "teacher": self.teacher.pk, "student": self.student.pk, "lesson_type": lesson_type,
+            "start_time": start.strftime("%Y-%m-%dT%H:%M"), "duration_minutes": 60, **extra})
+
+    def test_lesson_cannot_be_scheduled_without_a_code(self):
+        self.schedule("TRIAL")
+        self.assertFalse(Lesson.objects.exists())
+
+    def test_trial_code_is_seen_by_admin_teacher_and_student(self):
+        self.schedule("TRIAL", meeting_code="111-222")
+        for user in (self.admin, self.teacher.user, self.student.user):
+            self.assertEqual(self.codes_seen_by(user), ["111-222"])
+
+    def test_regular_code_is_seen_by_teacher_and_student_but_not_admin(self):
+        self.teacher.application_status = "ACCEPTED"
+        self.teacher.save()
+        self.schedule("REGULAR", meeting_code="999-888")
+        for user in (self.teacher.user, self.student.user):
+            self.assertEqual(self.codes_seen_by(user), ["999-888"])
+        self.assertEqual(self.codes_seen_by(self.admin), [None])
+
+    def test_other_students_never_receive_the_lesson(self):
+        self.schedule("TRIAL", meeting_code="111-222")
+        user = User.objects.create_user("other", "x@example.com", "pw-123456", role=User.Role.STUDENT)
+        StudentProfile.objects.create(user=user, current_level=self.beginner)
+        self.assertEqual(self.codes_seen_by(user), [])
+
+
+class SC10_CommunicationBoards(BaseData):
+    """Two free chats: teachers with the admin, and students with the admin."""
+
+    def send(self, user, name, body):
+        self.client.force_login(user)
+        return self.client.post(reverse("board", args=[name]), {"body": body})
+
+    def read(self, user, name, after=0):
+        self.client.force_login(user)
+        reply = self.client.get(reverse("board_messages", args=[name]), {"after": after})
+        return [m["body"] for m in reply.json()]
+
+    def test_teachers_and_students_each_chat_with_the_admin(self):
+        for name, user in (("teachers", self.teacher.user), ("students", self.student.user)):
+            self.send(user, name, "Code for Friday: 999-888")
+            self.send(self.admin, name, "Thank you")
+            for reader in (user, self.admin):
+                self.assertEqual(self.read(reader, name), ["Code for Friday: 999-888", "Thank you"])
+
+    def test_nobody_can_read_or_write_on_the_other_board(self):
+        for name, user in (("students", self.teacher.user), ("teachers", self.student.user)):
+            self.assertEqual(self.send(user, name, "hello").status_code, 403)
+            self.assertEqual(self.client.get(reverse("board", args=[name])).status_code, 403)
+            self.assertEqual(self.client.get(reverse("board_messages", args=[name])).status_code, 403)
+        self.assertFalse(Message.objects.exists())
+
+    def test_blank_message_is_not_saved(self):
+        self.send(self.student.user, "students", "   ")
+        self.assertFalse(Message.objects.exists())
+
+    def test_refresh_only_returns_newer_messages(self):
+        self.send(self.admin, "students", "first")
+        first = Message.objects.get()
+        self.send(self.admin, "students", "second")
+        self.assertEqual(self.read(self.student.user, "students", after=first.pk), ["second"])
+
+    def test_board_link_opens_the_users_own_board(self):
+        self.client.force_login(self.student.user)
+        self.assertRedirects(self.client.get(reverse("board")), reverse("board", args=["students"]))

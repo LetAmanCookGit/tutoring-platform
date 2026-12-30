@@ -408,3 +408,45 @@ msgstr "安排"
 
 msgid "All matching tutors"
 msgstr "所有匹配的老师"
+
+msgid "Meeting code"
+msgstr "会议号"
+
+msgid "Lesson details"
+msgstr "课程详情"
+
+msgid "Close"
+msgstr "关闭"
+
+msgid "Open the meeting"
+msgstr "打开会议"
+
+msgid "Time"
+msgstr "时间"
+
+msgid "Status"
+msgstr "状态"
+
+msgid "Trial lesson: your own meeting code. Regular lesson: the code the teacher sent on the communication board."
+msgstr "试课：填写您自己的会议号。正式课：填写老师在交流公告栏上发送的会议号。"
+
+msgid "Click a lesson to see its details."
+msgstr "点击课程可查看详情。"
+
+msgid "Send"
+msgstr "发送"
+
+msgid "Teachers"
+msgstr "老师"
+
+msgid "Students"
+msgstr "学生"
+
+msgid "No messages yet."
+msgstr "暂无消息。"
+
+msgid "Write a message"
+msgstr "输入消息"
+
+msgid "The message was not sent. Check your connection and try again."
+msgstr "消息未发送。请检查网络后重试。"

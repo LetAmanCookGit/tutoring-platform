@@ -1,17 +1,53 @@
 {% extends "base.html" %}{% load i18n %}
 {% block content %}
 <h1>{% translate "Lesson calendar" %}</h1>
+<p class="text-muted">{% translate "Click a lesson to see its details." %}</p>
 <div id="calendar"></div>
+
+<div class="modal fade" id="lesson" tabindex="-1" aria-labelledby="lesson-title" aria-hidden="true">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h2 class="modal-title fs-5" id="lesson-title">{% translate "Lesson details" %}</h2>
+      <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{% translate 'Close' %}"></button></div>
+    <div class="modal-body">
+      <div id="lesson-code"><p class="mb-1">{% translate "Meeting code" %}</p>
+        <p class="fs-2 fw-bold" data-field="code"></p></div>
+      <p id="lesson-link"><a target="_blank" rel="noopener">{% translate "Open the meeting" %}</a></p>
+      <dl class="row mb-0">
+        <dt class="col-4">{% translate "Lesson type" %}</dt><dd class="col-8" data-field="type"></dd>
+        <dt class="col-4">{% translate "Time" %}</dt><dd class="col-8" data-field="time"></dd>
+        <dt class="col-4">{% translate "Teacher" %}</dt><dd class="col-8" data-field="teacher"></dd>
+        <dt class="col-4">{% translate "Student" %}</dt><dd class="col-8" data-field="student"></dd>
+        <dt class="col-4">{% translate "Status" %}</dt><dd class="col-8" data-field="status"></dd>
+      </dl>
+    </div>
+  </div></div>
+</div>
 {% endblock %}
 {% block scripts %}{% get_current_language as LANGUAGE_CODE %}
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.15/locales-all.global.min.js"></script>
 <script>
   document.addEventListener("DOMContentLoaded", function () {
+    const box = document.getElementById("lesson");
     const calendar = new FullCalendar.Calendar(document.getElementById("calendar"), {
       initialView: "timeGridWeek",
       locale: "{% if LANGUAGE_CODE == 'zh-hans' %}zh-cn{% else %}en{% endif %}",
-      events: "{% url 'calendar_events' %}"
+      events: "{% url 'calendar_events' %}",
+      eventDidMount: function (info) { info.el.style.cursor = "pointer"; },
+      eventClick: function (info) {
+        const details = info.event.extendedProps;
+        // textContent (not innerHTML) so text typed by a user can never run as code
+        for (const field of box.querySelectorAll("[data-field]")) {
+          field.textContent = details[field.dataset.field] || "—";
+        }
+        // null means this user may not see the code (the admin, for a regular lesson)
+        document.getElementById("lesson-code").hidden = details.code === null;
+        const link = document.getElementById("lesson-link");
+        link.hidden = !details.link;
+        link.firstElementChild.href = details.link || "#";
+        bootstrap.Modal.getOrCreateInstance(box).show();
+      }
     });
     calendar.render();
   });

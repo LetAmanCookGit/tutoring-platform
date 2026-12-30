@@ -8,7 +8,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy as _
 
 from . import services
-from .models import (Announcement, ProficiencyLevel, Question, Resource,
+from .models import (Announcement, Message, ProficiencyLevel, Question, Resource,
                      StudentProfile, TeacherProfile, User)
 
 
@@ -71,6 +71,9 @@ class ScheduleLessonForm(forms.Form):
     start_time = forms.DateTimeField(label=_("Start time"), widget=forms.DateTimeInput(attrs={"type": "datetime-local"}),
                                      help_text=_("In your own time zone"))
     duration_minutes = forms.IntegerField(label=_("Duration minutes"), min_value=15, max_value=180, initial=30)
+    meeting_code = forms.CharField(
+        label=_("Meeting code"), max_length=50,
+        help_text=_("Trial lesson: your own meeting code. Regular lesson: the code the teacher sent on the communication board."))
     meeting_link = forms.URLField(label=_("Meeting link"), required=False)
 
     def clean(self):
@@ -109,6 +112,14 @@ class AnnouncementForm(forms.ModelForm):
         fields = ("title", "body", "category", "is_pinned")
         labels = {"title": _("Title"), "body": _("Message"), "category": _("Category"),
                   "is_pinned": _("Pin to the top")}
+
+
+class MessageForm(forms.ModelForm):
+    """The chat box on a communication board. An empty message is refused."""
+
+    class Meta:
+        model = Message
+        fields = ("body",)
 
 
 class TrialReviewForm(forms.Form):

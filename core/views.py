@@ -7,15 +7,16 @@ from django.core.exceptions import PermissionDenied
 from django.http import JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.utils.formats import date_format
 from django.utils.translation import gettext as _
 from django.views.decorators.http import require_POST
 
 from .middleware import zone_for
 from . import algorithms, services
 from .decorators import role_required
-from .forms import (AnnouncementForm, DiagnosticTestForm, ResourceForm, ScheduleLessonForm,
-                    SignUpForm, TeacherApplicationForm, TrialReviewForm)
-from .models import (Announcement, DiagnosticAttempt, Lesson, Notification, Resource,
+from .forms import (AnnouncementForm, DiagnosticTestForm, MessageForm, ResourceForm,
+                    ScheduleLessonForm, SignUpForm, TeacherApplicationForm, TrialReviewForm)
+from .models import (Announcement, DiagnosticAttempt, Lesson, Message, Notification, Resource,
                      TeacherProfile, User)
 
 
@@ -67,12 +68,9 @@ def matching(request):
 def schedule_lesson(request):
     form = ScheduleLessonForm(request.POST or None, initial=request.GET or None)
     if request.method == "POST" and form.is_valid():
-        d = form.cleaned_data
-        Lesson.objects.create(teacher=d["teacher"], student=d["student"], created_by=request.user,
-                              lesson_type=d["lesson_type"], start_time=d["start_time"],
-                              duration_minutes=d["duration_minutes"], meeting_link=d["meeting_link"])
+        Lesson.objects.create(created_by=request.user, **form.cleaned_data)
         messages.success(request, _("Lesson scheduled."))
-        return redirect("matching")
+        return redirect("calendar")
     return render(request, "core/form.html", {"form": form, "title": _("Schedule a lesson")})
 
 
@@ -105,7 +103,7 @@ def post_announcement(request):
         announcement = form.save(commit=False)
         announcement.author = request.user
         announcement.save()
-        return redirect("announcements")
+        return redirect("board", name="teachers")
     return render(request, "core/form.html", {"form": form, "title": _("Post an announcement")})
 
 
@@ -192,9 +190,49 @@ def resources(request):
     return render(request, "core/resources.html", {"resources": items})
 
 
-@role_required(User.Role.TEACHER, User.Role.ADMIN)
-def announcements(request):
-    return render(request, "core/announcements.html", {"announcements": Announcement.objects.all()})
+def allowed_board(user, name):
+    """Return the Message.Board value for a board in the URL, or refuse with 403.
+
+    Teachers may only use the teachers' board and students the students' board.
+    The admin takes part in both."""
+    own = {User.Role.TEACHER: ["teachers"], User.Role.STUDENT: ["students"],
+           User.Role.ADMIN: ["teachers", "students"]}
+    if name not in own[user.role]:
+        raise PermissionDenied
+    return Message.Board(name.upper())
+
+
+@login_required
+def board(request, name=None):
+    """A communication board: a free chat between the admin and all teachers or all students."""
+    if name is None:
+        return redirect("board", name="students" if request.user.role == User.Role.STUDENT else "teachers")
+    current = allowed_board(request.user, name)
+    if request.method == "POST":
+        form = MessageForm(request.POST, instance=Message(board=current, author=request.user))
+        if form.is_valid():
+            form.save()
+        return redirect("board", name=name)
+    # The admin's announcements for teachers stay above the teachers' chat
+    announcements = Announcement.objects.select_related("author") if name == "teachers" else []
+    return render(request, "core/announcements.html",
+                  {"name": name, "board": current, "announcements": announcements})
+
+
+@login_required
+def board_messages(request, name):
+    """JSON for the chat: only messages newer than ?after=<id>, so each refresh stays small."""
+    after = request.GET.get("after", "0")
+    newest = (Message.objects.filter(board=allowed_board(request.user, name),
+                                     pk__gt=int(after) if after.isdecimal() else 0)
+              .select_related("author").order_by("-pk")[:100])
+    return JsonResponse([{
+        "id": m.pk,
+        "author": str(m.author),
+        "mine": m.author_id == request.user.pk,
+        "body": m.body,
+        "time": date_format(timezone.localtime(m.created_at), "DATETIME_FORMAT"),
+    } for m in reversed(newest)], safe=False)
 
 
 @login_required
@@ -204,7 +242,10 @@ def calendar_page(request):
 
 @login_required
 def calendar_events(request):
-    """JSON for FullCalendar. Times are sent already converted to the user's zone, without an offset."""
+    """JSON for FullCalendar. Times are sent already converted to the user's zone, without an offset.
+
+    Teachers and students get the meeting code of all their own lessons. The admin only gets
+    the codes of trial lessons, because the admin joins those to help the teacher."""
     user = request.user
     if user.role == User.Role.TEACHER:
         lessons = Lesson.objects.filter(teacher__user=user)
@@ -214,15 +255,25 @@ def calendar_events(request):
         lessons = Lesson.objects.all()
     zone = zone_for(user.time_zone)
     events = []
-    for lesson in lessons.exclude(status__in=["CANCELLED", "AUTO_CANCELLED"]).select_related(
+    for lesson in lessons.filter(status__in=["SCHEDULED", "COMPLETED"]).select_related(
             "teacher__user", "student__user"):
         start = timezone.localtime(lesson.start_time, zone)
         end = start + timedelta(minutes=lesson.duration_minutes)
+        show_code = user.role != User.Role.ADMIN or lesson.lesson_type == Lesson.LessonType.TRIAL
         events.append({
             "id": lesson.pk,
             "title": f"{lesson.get_lesson_type_display()}: {lesson.teacher.user} / {lesson.student.user}",
             "start": start.replace(tzinfo=None).isoformat(),
             "end": end.replace(tzinfo=None).isoformat(),
+            "extendedProps": {          # shown when the lesson is clicked
+                "type": lesson.get_lesson_type_display(),
+                "status": lesson.get_status_display(),
+                "teacher": str(lesson.teacher.user),
+                "student": str(lesson.student.user),
+                "time": f"{start:%Y-%m-%d %H:%M}–{end:%H:%M} ({zone.key})",
+                "code": lesson.meeting_code if show_code else None,
+                "link": lesson.meeting_link if show_code else None,
+            },
         })
     return JsonResponse(events, safe=False)
 

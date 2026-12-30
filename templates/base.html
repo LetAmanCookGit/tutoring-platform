@@ -15,7 +15,7 @@
       {% if user.is_authenticated %}
         <a class="nav-link" href="{% url 'calendar' %}">{% translate "Calendar" %}</a>
         <a class="nav-link" href="{% url 'resources' %}">{% translate "Resources" %}</a>
-        {% if user.role != "STUDENT" %}<a class="nav-link" href="{% url 'announcements' %}">{% translate "Board" %}</a>{% endif %}
+        <a class="nav-link" href="{% url 'board' %}">{% translate "Board" %}</a>
       {% endif %}
       <form method="post" action="{% if user.is_authenticated %}{% url 'save_language' %}{% else %}{% url 'set_language' %}{% endif %}">
         {% csrf_token %}

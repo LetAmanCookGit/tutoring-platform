@@ -1,10 +1,72 @@
 {% extends "base.html" %}{% load i18n %}
 {% block content %}
 <h1>{% translate "Communication board" %}</h1>
+{% if user.role == "ADMIN" %}
+<ul class="nav nav-tabs mb-3">
+  <li class="nav-item"><a class="nav-link {% if name == 'teachers' %}active{% endif %}" href="{% url 'board' name='teachers' %}">{% translate "Teachers" %}</a></li>
+  <li class="nav-item"><a class="nav-link {% if name == 'students' %}active{% endif %}" href="{% url 'board' name='students' %}">{% translate "Students" %}</a></li>
+</ul>
+{% endif %}
 {% for a in announcements %}
-  <div class="card mb-3"><div class="card-body">
-    <h2 class="h5">{% if a.is_pinned %}{% endif %}{{ a.title }} <span class="badge text-bg-secondary">{{ a.get_category_display }}</span></h2>
-    <p>{{ a.body|linebreaksbr }}</p><small>{{ a.author }} · {{ a.created_at }}</small>
-  </div></div>
-{% empty %}<p>{% translate "No announcements yet." %}</p>{% endfor %}
+  <div class="alert alert-warning py-2 mb-2"><strong>{{ a.title }}</strong> <span class="badge text-bg-secondary">{{ a.get_category_display }}</span>
+    <div>{{ a.body|linebreaksbr }}</div><small>{{ a.author }} · {{ a.created_at }}</small></div>
+{% endfor %}
+<div id="chat" class="border rounded p-3 mb-3 overflow-auto" style="height: 50vh" aria-live="polite">
+  <p id="chat-empty" class="text-muted">{% translate "No messages yet." %}</p>
+</div>
+<form id="chat-form" method="post" class="d-flex gap-2">{% csrf_token %}
+  <input name="body" class="form-control" maxlength="2000" required autocomplete="off" autofocus
+         placeholder="{% translate 'Write a message' %}" aria-label="{% translate 'Write a message' %}">
+  <button class="btn btn-primary text-nowrap">{% translate "Send" %}</button>
+</form>
+<p id="chat-error" class="text-danger mt-2" hidden>{% translate "The message was not sent. Check your connection and try again." %}</p>
+{% endblock %}
+{% block scripts %}
+<script>
+  const chat = document.getElementById("chat"), form = document.getElementById("chat-form");
+  const error = document.getElementById("chat-error");
+  let last = 0;                                   // id of the newest message on the screen
+
+  function show(m) {
+    const row = document.createElement("div");
+    row.className = "d-flex mb-2 " + (m.mine ? "justify-content-end" : "");
+    const bubble = document.createElement("div");
+    bubble.className = "rounded px-3 py-2 text-break " + (m.mine ? "bg-primary-subtle" : "bg-body-secondary");
+    bubble.style.maxWidth = "75%";
+    const head = document.createElement("small"), body = document.createElement("div");
+    head.className = "text-muted";
+    head.textContent = m.author + " · " + m.time;  // textContent: a message can never run as code
+    body.textContent = m.body;
+    bubble.append(head, body);
+    row.append(bubble);
+    chat.append(row);
+  }
+
+  async function refresh() {
+    try {
+      const reply = await fetch("{% url 'board_messages' name=name %}?after=" + last);
+      for (const m of await reply.json()) {
+        if (m.id <= last) continue;               // already shown by an earlier refresh
+        last = m.id;
+        document.getElementById("chat-empty").hidden = true;
+        show(m);
+        chat.scrollTop = chat.scrollHeight;
+      }
+    } catch (e) { /* offline: the next refresh tries again */ }
+  }
+
+  form.addEventListener("submit", async function (event) {
+    event.preventDefault();                       // send without reloading the page
+    try {
+      const reply = await fetch(form.action, {method: "POST", body: new FormData(form)});
+      if (!reply.ok) throw new Error(reply.status);
+      form.elements.body.value = "";
+      error.hidden = true;
+    } catch (e) { error.hidden = false; }         // the text stays in the box
+    refresh();
+  });
+
+  refresh();
+  setInterval(refresh, 4000);                     // look for new messages every 4 seconds
+</script>
 {% endblock %}
